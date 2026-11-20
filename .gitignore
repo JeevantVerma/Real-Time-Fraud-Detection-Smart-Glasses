@@ -58,6 +58,10 @@ archive/*
 # eval/voice/score_*.py; the summary tables in eval/results/ are committed.
 eval/scores/
 
+<<<<<<< HEAD
 # Patent drafts — confidential until filing; never commit (the repo is public).
 Invention_Disclosure_Form_*.docx
 PATENT WORK.txt
+=======
+ml/data/
+>>>>>>> 66efa8b819724acff5a093c1c1647441896a3cc4
