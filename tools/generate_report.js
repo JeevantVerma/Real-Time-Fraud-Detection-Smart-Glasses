@@ -679,6 +679,6 @@ const doc = new Document({
 
 const { Packer } = require("docx");
 Packer.toBuffer(doc).then((buf) => {
-  fs.writeFileSync(nodePath.join(__dirname, "..", "Fraud_Detection_Smart_Glasses_Mid_Sem_Report.docx"), buf);
+  fs.writeFileSync(nodePath.join(__dirname, "..", "archive", "Fraud_Detection_Smart_Glasses_Mid_Sem_Report.docx"), buf);
   console.log("written");
 });

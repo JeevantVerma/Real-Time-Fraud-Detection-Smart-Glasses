@@ -40,6 +40,8 @@ def _current_label() -> str:
 
 
 def _save_debug_copy(upload_path: str) -> None:
+    if os.environ.get("DISABLE_DEBUG_RECORDINGS"):  # set by test_api.py
+        return
     try:
         out_dir = os.path.join(DEBUG_RECORDINGS_DIR, _current_label())
         os.makedirs(out_dir, exist_ok=True)

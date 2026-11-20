@@ -10,8 +10,12 @@ Each ML module is compared the same way:
 
 **Methods (always the same three rows):**
 1. **Heuristic** — the current hand-tuned signal-processing code in `backend/utils/anti_spoofing.py`
-2. **Pretrained** — a published model, used as-is
-3. **Fine-tuned** — only if tests show a gap; if the pretrained model already performs well on our device data, we skip fine-tuning and report that honestly
+2. **Heuristic, learned weights** — the same features with weights learned from training data (added 2026-11-01: answers "why not just tune the heuristic?")
+3. **Pretrained** — a published model, used as-is
+4. **Fine-tuned** — only if tests show a gap; if the pretrained model already performs well on our device data, we skip fine-tuning and report that honestly
+5. **Combinations / further variants** — score fusion, from-scratch controls, alternative front-ends, as needed
+
+The deployed method per module is the one that wins on T2/T3, a rule fixed before results are seen; every row is reported, including the ones that lose ([THREAT_MODEL.md](THREAT_MODEL.md) §6).
 
 **Test tiers (always the same three columns):**
 

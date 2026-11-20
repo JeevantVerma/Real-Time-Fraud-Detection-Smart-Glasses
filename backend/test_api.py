@@ -5,7 +5,10 @@ import cv2
 import numpy as np
 import soundfile as sf
 from fastapi.testclient import TestClient
-from app import app
+
+# Keep the synthetic test clip out of debug_recordings/ (the T3 own-device set).
+os.environ["DISABLE_DEBUG_RECORDINGS"] = "1"
+from app import app  # noqa: E402
 
 client = TestClient(app)
 

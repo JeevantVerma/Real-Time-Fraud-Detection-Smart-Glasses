@@ -34,7 +34,7 @@
 |---|---|---|---|
 | Voice | ASVspoof 2019 LA | In-the-Wild; Indian sets (Kathbath real + IndicSynth fake, Hindi) | Team speech plus synthetic clips played to the glasses mic |
 | Face | FaceForensics++ | Celeb-DF or another cross-dataset set | Team members on video calls, genuine plus face-swapped |
-| Document | SIDTD (European ID templates; no public tampered Indian-ID set exists) | Cross-template split of SIDTD | **Mock Indian-style IDs** made by the team: fictional people and a fictional issuing authority, marked SPECIMEN, genuine plus tampered |
+| Document | SIDTD (European ID templates; no public tampered Indian-ID set exists) | Cross-template split of SIDTD, or another MIDV-based set | **Mock Indian-style IDs** made by the team: fictional people and a fictional issuing authority, marked SPECIMEN, genuine plus tampered |
 | Face-to-ID | LFW (standard face-verification pairs) | Cross-pose / cross-age pairs | Team members against their own and each other's mock IDs |
 
 T3 sets are test-only. Indian voice sets are test-only. IndicSynth's licence is non-commercial.

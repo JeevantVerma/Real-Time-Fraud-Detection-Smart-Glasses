@@ -56,6 +56,7 @@ bool initCamera() {
   config.fb_location = CAMERA_FB_IN_PSRAM;
   config.grab_mode = CAMERA_GRAB_LATEST;  // always the newest frame, not a stale queued one
 
+  Serial.println("[camera] esp_camera_init()...");
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
     Serial.printf("[camera] init failed: 0x%x (is the Sense expansion board attached?)\n", err);
@@ -69,7 +70,8 @@ bool initCamera() {
     if (fb) esp_camera_fb_return(fb);
     delay(100);
   }
-  Serial.println("[camera] ready (VGA JPEG)");
+  sensor_t *sensor = esp_camera_sensor_get();
+  Serial.printf("[camera] ready (VGA JPEG), sensor PID 0x%x\n", sensor ? sensor->id.PID : 0);
   return true;
 }
 

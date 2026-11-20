@@ -26,13 +26,23 @@
 // the photo is taken to check a document instead of a face.
 #define MODE_BUTTON_PIN 0
 
-static bool camReady = false;
+// Set by the camera init task. esp_camera_init() was seen to hang forever on
+// this board's OV3660 sensor in August (SCCB probe never returned), so init
+// runs once in its own task: if it hangs, only that task is stuck and the
+// voice loop carries on without the camera. Never retried from loop().
+static volatile bool camReady = false;
+
+static void cameraInitTask(void *) {
+  camReady = initCamera();
+  if (!camReady) Serial.println("[camera] init failed — continuing voice-only");
+  vTaskDelete(nullptr);
+}
 
 // Photographs whatever the wearer faces and fills in the matching score.
 static void cameraCheck(RiskInputs &inputs) {
   if (!camReady) {
-    camReady = initCamera();
-    if (!camReady) return;
+    Serial.println("[loop] camera not ready (init failed or still hanging) — voice only this cycle");
+    return;
   }
   const bool docMode = digitalRead(MODE_BUTTON_PIN) == LOW;
   const uint8_t *jpg = nullptr;
@@ -95,10 +105,10 @@ void setup() {
 
   Serial.printf("[boot] PSRAM found: %s, size: %u bytes\n", psramFound() ? "yes" : "no", ESP.getPsramSize());
 
-  // TEMPORARY DIAGNOSTIC — remove once Wi-Fi connects reliably. Reports the
-  // actual encryption type of nearby networks so we can tell a wrong
-  // password apart from an auth type WiFi.begin(ssid, password) can't do
-  // at all (e.g. WPA2-Enterprise, which needs a username too).
+  // Boot diagnostic: reports the configured network's RSSI (weak signal was
+  // the main cause of upload failures in testing) and encryption type, so a
+  // wrong password can be told apart from an auth type WiFi.begin(ssid,
+  // password) can't do at all (e.g. WPA2-Enterprise, which needs a username).
   Serial.println("[boot] scanning for WIFI_SSID...");
   int n = WiFi.scanNetworks();
   for (int i = 0; i < n; i++) {
@@ -131,10 +141,8 @@ void setup() {
 
 #ifdef ENABLE_CAMERA
   pinMode(MODE_BUTTON_PIN, INPUT_PULLUP);
-  camReady = initCamera();
-  if (!camReady) {
-    Serial.println("[boot] Camera init failed — will retry each cycle");
-  }
+  Serial.println("[boot] starting camera init in background...");
+  xTaskCreate(cameraInitTask, "cam_init", 8192, nullptr, 1, nullptr);
 #endif
 }
 

@@ -1,6 +1,6 @@
 # Teammate brief: 2026-11-20
 
-Two tasks, ahead of the 14:30 mentor meeting today. Read `CLAUDE.md` and [PROBLEM_STATEMENT.md](PROBLEM_STATEMENT.md) first; this brief only adds what they don't cover. If you're using Claude Code, point it at this file.
+One task (Task 2), ahead of the 14:30 mentor meeting today; Task 1 has moved. Read `CLAUDE.md` and [PROBLEM_STATEMENT.md](PROBLEM_STATEMENT.md) first; this brief only adds what they don't cover. If you're using Claude Code, point it at this file.
 
 **Who owns what today (to avoid merge conflicts):**
 - **You:** the files listed in Task 2 and nothing else.
@@ -10,40 +10,9 @@ Work on a branch named `security-layer`, not `main`.
 
 ---
 
-## Task 1: overnight GPU training run (start first, it runs unattended)
+## Task 1: GPU training — moved, nothing to do today
 
-This is the "from scratch" ablation. It trains AASIST-L with no pretrained weights, using exactly the same pipeline as our fine-tuned run, to answer "why not build your own model?". Expect roughly 7–9 h on an RTX 4050 laptop GPU (an estimate; our 3050 needs ~22 min per epoch).
-
-**1. Data.** Copy these three folders from Jeevant's laptop, keeping the same layout. You do *not* need the eval set or In-the-Wild, because scoring happens on Jeevant's laptop.
-```
-datasets/ASVspoof2019/LA/ASVspoof2019_LA_train/
-datasets/ASVspoof2019/LA/ASVspoof2019_LA_dev/
-datasets/ASVspoof2019/LA/ASVspoof2019_LA_cm_protocols/
-```
-
-**2. Setup** (PowerShell). Clone the project repo and `aasist` side by side in the same parent folder:
-```powershell
-git clone https://github.com/JeevantVerma/Real-Time-Fraud-Detection-Smart-Glasses.git
-git clone https://github.com/clovaai/aasist.git
-cd aasist
-python -m venv .venv
-.venv\Scripts\pip install torch --index-url https://download.pytorch.org/whl/cu126
-.venv\Scripts\pip install numpy scipy soundfile
-.venv\Scripts\python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
-```
-The last line must print `True` and the GPU name.
-
-**3. Run.** Start it from the project repo folder, with the laptop **plugged in** (on battery the GPU throttles to ~¼ speed) and sleep disabled:
-```powershell
-..\aasist\.venv\Scripts\python.exe -u training/voice/finetune_aasist.py --root <path-to>/datasets/ASVspoof2019/LA --run-name aasist-l_scratch_both --init scratch --epochs 30 --lr 1e-4
-```
-- **Check it started:** an "epoch 0 … dev EER" line should appear within ~20 min.
-- **"Paging file too small" (WinError 1455):** rerun with `--workers 4`.
-- **Interrupted:** rerun the same command with `--resume`. It continues from the last finished epoch.
-- **One GPU job at a time.** Don't start a second copy.
-- **Don't touch the training/eval split.** Never add `--train-limit` or point the script at eval data.
-
-**4. Hand back.** Send Jeevant the folder `aasist\runs\aasist-l_scratch_both\` (a few MB). If it hasn't finished by ~13:30, send it anyway: `log.jsonl` and `best.pth` are written as it goes.
+The from-scratch training run was started on Jeevant's laptop instead (01:51, 2026-11-20), because copying the dataset would have taken too long tonight. **Don't start it on your machine.** If you've already copied the ASVspoof folders, keep them: your RTX 4050 is the likely machine for the next voice experiment (a wav2vec2 / XLS-R front-end), and Jeevant will send instructions for that separately.
 
 ---
 

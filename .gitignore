@@ -9,13 +9,11 @@ venv/
 ENV/
 env/
 
-# Uploads (keep folder tracked via .gitkeep)
-backend/uploads/*
-!backend/uploads/.gitkeep
+# Uploads — request-scoped only; routes create the folder and delete each file
+backend/uploads/
 
-# Temporary debug-only voice recordings (routes/voice.py) — never commit
-# captured audio. Remove this along with the debug code once mic capture
-# is confirmed reliable — see CLAUDE.md's fresh-analysis rule.
+# Debug / T3 own-device voice recordings (routes/voice.py) — never commit
+# captured audio (see CLAUDE.md's fresh-analysis rule).
 backend/debug_recordings/
 
 # Session log DB (verdict metadata only, no biometric data — utils/session_log.py)
@@ -59,3 +57,7 @@ archive/*
 # Evaluation score files (numbers only, but several MB each) — regenerate with
 # eval/voice/score_*.py; the summary tables in eval/results/ are committed.
 eval/scores/
+
+# Patent drafts — confidential until filing; never commit (the repo is public).
+Invention_Disclosure_Form_*.docx
+PATENT WORK.txt

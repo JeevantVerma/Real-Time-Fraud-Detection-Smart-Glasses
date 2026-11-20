@@ -4,7 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
-// OV2640/OV3660 on the XIAO ESP32-S3 Sense expansion board. Only compiled
+// Camera on the XIAO ESP32-S3 Sense expansion board (ours is an OV3660;
+// other units ship an OV2640 — the driver auto-detects either). Only compiled
 // into the glasses_camera build (-DENABLE_CAMERA); the default voice-only
 // build never touches the camera.
 
