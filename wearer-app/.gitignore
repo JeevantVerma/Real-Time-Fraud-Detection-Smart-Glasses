@@ -1,0 +1,4 @@
+node_modules/
+dist/
+mock/.venv/
+__pycache__/
