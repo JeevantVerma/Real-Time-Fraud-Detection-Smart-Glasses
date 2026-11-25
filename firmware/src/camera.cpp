@@ -63,6 +63,16 @@ bool initCamera() {
     return false;
   }
 
+  // The OV3660's frames come out upside down with oversaturated colour (the
+  // same correction Espressif's CameraWebServer example applies). Upside-down
+  // faces are invisible to the backend's Haar face gate, so this matters.
+  sensor_t *s = esp_camera_sensor_get();
+  if (s && s->id.PID == OV3660_PID) {
+    s->set_vflip(s, 1);
+    s->set_brightness(s, 1);
+    s->set_saturation(s, -2);
+  }
+
   // The first frames after init are often under-exposed while auto-exposure
   // settles; grab and drop a few.
   for (int i = 0; i < 3; i++) {

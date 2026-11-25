@@ -17,7 +17,19 @@ static const char *statusToString(wl_status_t status) {
   }
 }
 
+// WL_DISCONNECTED alone doesn't say why the AP refused us; the driver's
+// disconnect reason does (e.g. 15 / 204 = 4-way handshake timeout, almost
+// always a wrong password; 202 = auth fail; 201 = AP not found).
+static void onDisconnect(arduino_event_id_t, arduino_event_info_t info) {
+  Serial.printf("\n[wifi] disconnected, reason %u\n", info.wifi_sta_disconnected.reason);
+}
+
 bool connectWifi(unsigned long timeoutMs) {
+  static bool handlerRegistered = false;
+  if (!handlerRegistered) {
+    WiFi.onEvent(onDisconnect, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    handlerRegistered = true;
+  }
   Serial.printf("[wifi] connecting to %s\n", WIFI_SSID);
 
   // Clear any in-progress attempt from a previous call before starting a new

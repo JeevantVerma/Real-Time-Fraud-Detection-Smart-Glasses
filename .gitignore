@@ -65,3 +65,7 @@ PATENT WORK.txt
 =======
 ml/data/
 >>>>>>> 66efa8b819724acff5a093c1c1647441896a3cc4
+
+# Final-evaluation deliverables (source document, report, PPT, poster) — contain the full
+# invention description; keep out of the public repo until the patent filing order is settled.
+deliverables/

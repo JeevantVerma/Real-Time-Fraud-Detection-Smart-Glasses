@@ -75,6 +75,8 @@ def main():
     p.add_argument("--itw-root", required=True)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--out-dir", default=str(REPO_ROOT / "eval" / "scores" / "voice"))
+    p.add_argument("--folder", action="append", default=[],
+                   help="also score an own-device set (labels.csv folder, eval/voice/make_t3_set.py); not cached")
     args = p.parse_args()
     out = Path(args.out_dir)
     cache = out / "_features"
@@ -96,7 +98,13 @@ def main():
     w = fit_logreg((feats["asvspoof2019_train"] - mu) / sd, y)
     print("weights (bias, log hf_ratio, log centroid_std, log energy_variance):", np.round(w, 3))
 
-    for name in ("asvspoof2019_dev", "asvspoof2019_eval", "in_the_wild"):
+    for root in args.folder:  # own-device sets change as recordings are added, so never cached
+        name = Path(root).name
+        sets[name] = datasets.labeled_folder(root)
+        with Pool(args.workers) as pool:
+            feats[name] = transform(np.array(pool.map(features_one, [it["path"] for it in sets[name]])))
+
+    for name in ("asvspoof2019_dev", "asvspoof2019_eval", "in_the_wild", *(Path(r).name for r in args.folder)):
         scores = np.c_[np.ones(len(feats[name])), (feats[name] - mu) / sd] @ w
         rows = [dict({k: v for k, v in it.items() if k != "path"}, score=f"{s:.6f}")
                 for it, s in zip(sets[name], scores)]
