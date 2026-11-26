@@ -27,4 +27,11 @@
 // ─── Timing ───────────────────────────────────────────────────────────────────
 #define LOOP_INTERVAL_MS   10000
 
+// ─── Phone gateway (glasses_gateway build only) ─────────────────────────────
+// The gateway runs on the wearer's phone; on its own hotspot the phone is the
+// default gateway address (often 192.168.43.1 on Android — check on the phone).
+#define GATEWAY_URL    "http://192.168.43.1:8080"
+// Shared secret with the gateway (its DEVICE_TOKEN setting).
+#define DEVICE_TOKEN   "change-me"
+
 #endif

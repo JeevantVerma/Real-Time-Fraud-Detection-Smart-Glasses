@@ -64,9 +64,28 @@ def _crop(frame_bgr):
     return cv2.resize(frame_bgr[y0:y1, x0:x1], (224, 224), interpolation=cv2.INTER_AREA)
 
 
+def _rows_from_disk(v, out_root, n):
+    """If every expected frame of this video is already on disk, rebuild its rows without decoding."""
+    d = out_root / v["split"] / v["label"]
+    rows = []
+    for k in range(n):
+        stem = f"{v['method']}_{v['video']}_{k}"
+        frame_path, crop_path = d / "frames" / f"{stem}.jpg", d / "crops" / f"{stem}.jpg"
+        if not frame_path.exists():
+            return None
+        has = crop_path.exists()
+        rows.append(dict(split=v["split"], label=v["label"], method=v["method"], video=v["video"], frame=k,
+                         frame_path=str(frame_path.relative_to(out_root)),
+                         crop_path=str(crop_path.relative_to(out_root)) if has else "", has_crop=int(has)))
+    return rows
+
+
 def process(job):
     v, out_root = job
     n = FRAMES[v["split"]][v["label"]]
+    done = _rows_from_disk(v, out_root, n)  # resume: a hung or killed run keeps its finished videos
+    if done is not None:
+        return done
     cap = cv2.VideoCapture(str(v["path"]))
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     rows = []
@@ -113,7 +132,8 @@ def main():
         jobs += [(v, out_root) for v in vids if v["path"].exists()]
     print(f"{len(jobs)} videos")
     t0, rows = time.time(), []
-    with Pool(args.workers) as pool:
+    # maxtasksperchild recycles workers, so one that dies or leaks can't stall the whole pool for hours
+    with Pool(args.workers, maxtasksperchild=200) as pool:
         for i, r in enumerate(pool.imap_unordered(process, jobs, chunksize=4), 1):
             rows += r
             if i % 200 == 0:

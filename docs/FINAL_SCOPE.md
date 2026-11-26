@@ -122,10 +122,10 @@ Smart glasses worn by a government / critical-infrastructure employee. During an
 | Block | Steps | Estimate | Owner |
 |---|---|---|---|
 | Edge features + TinyML A + image quality + send to gateway | E5, E6, E9, E11 | 1 day | Claude (code), Jeevant (flash/test) |
-| Gateway service + app interface | G1–G3 | ¾ day | Claude, Jeevant |
+| Gateway service + app interface | G1–G3 | ¾ day | App teammate (spec 26 Nov); Claude builds the glasses side (`/edge/cycle` client) |
 | Wearer app | G4 | 3–4 days, in parallel | App teammate |
 | Server: auth, voice deploy, threat-intel, verdicts, audit chain | S1, S2, S6, S7, S8 | 1 day | Claude |
-| Security-team dashboard + manual-check update | D1, D2 | ½ day | Claude |
+| Security-team dashboard + manual-check update | D1, D2 | ½ day | App teammate (`frontend/`) |
 | Face module + data | S3, EV2 | 1 day (fine-tune run on the GPU server if available) | Team (data, ~1 h), Claude |
 | Document module + data | S4, EV3 | 1 day | Team (mock IDs, ~1 h), Claude; GPU run on the bigger server if available |
 | Face-to-ID fix, fusion calibration | S5, S7, EV4 | ½ day | Claude |

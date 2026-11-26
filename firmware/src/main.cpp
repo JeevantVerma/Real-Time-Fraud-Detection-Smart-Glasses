@@ -9,7 +9,14 @@
 // /document-check while the BOOT button is held (in-person ID scenario) ->
 // that score joins voice in the same /risk-score call.
 //
-// The phone Gateway relay is out of scope — see CLAUDE.md "Current build status".
+// glasses_gateway build (-DENABLE_CAMERA -DUSE_GATEWAY) is the final pipeline:
+// each cycle the glasses compute the voice features and run the voice classifier
+// on-device (TinyML, edge_voice.cpp), check the photo's sharpness/brightness
+// (edge_image.cpp) and send features + score + usable photo to the phone gateway
+// (POST /edge/cycle). The gateway runs the server checks and fusion and answers
+// with the verdict; if it can't be reached, the glasses show their own on-device
+// voice verdict. No audio leaves the glasses in this build (unless
+// EDGE_SEND_RAW_AUDIO is set for test-set collection).
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -18,6 +25,14 @@
 #include "config.h"
 #include "microphone.h"
 #include "wifi_manager.h"
+
+#ifdef USE_GATEWAY
+#include "edge_voice.h"
+#include "gateway.h"
+#ifdef ENABLE_CAMERA
+#include "edge_image.h"
+#endif
+#endif
 
 #ifdef ENABLE_CAMERA
 #include "camera.h"
@@ -77,14 +92,15 @@ static void blinkLed(int times, int onMs, int offMs) {
 }
 
 // Single onboard LED, so severity is encoded as blink count/speed rather
-// than color: SAFE = one slow blink, SUSPICIOUS = three medium blinks,
-// FRAUD = five fast blinks.
-static void showVerdict(const char *riskLevel) {
-  if (strcmp(riskLevel, "SAFE") == 0) {
+// than color: SAFE / TRUSTED = one slow blink, SUSPICIOUS / NEEDS_SECONDARY_VERIFICATION
+// = three medium blinks, FRAUD / HIGH_RISK_IMPERSONATION = five fast blinks.
+// Accepts both the old risk levels and the new verdicts.
+static void showVerdict(const char *level) {
+  if (strcmp(level, "SAFE") == 0 || strcmp(level, "TRUSTED") == 0) {
     blinkLed(1, 600, 0);
-  } else if (strcmp(riskLevel, "SUSPICIOUS") == 0) {
+  } else if (strcmp(level, "SUSPICIOUS") == 0 || strcmp(level, "NEEDS_SECONDARY_VERIFICATION") == 0) {
     blinkLed(3, 250, 200);
-  } else if (strcmp(riskLevel, "FRAUD") == 0) {
+  } else if (strcmp(level, "FRAUD") == 0 || strcmp(level, "HIGH_RISK_IMPERSONATION") == 0) {
     blinkLed(5, 100, 100);
   } else {
     // Unrecognized/empty risk level — distinct pattern so it's visibly
@@ -92,6 +108,62 @@ static void showVerdict(const char *riskLevel) {
     blinkLed(2, 800, 400);
   }
 }
+
+#ifdef USE_GATEWAY
+// Offline: one long "no network" blink, then the on-device voice verdict using the
+// same bands as fusion (>= 0.65 trusted, >= 0.35 secondary, else high risk).
+static void showOfflineVoice(const VoiceScore &s) {
+  blinkLed(1, 1500, 0);
+  delay(500);
+  if (!s.speech) showVerdict("");
+  else if (s.liveness >= 0.65) showVerdict("TRUSTED");
+  else if (s.liveness >= 0.35) showVerdict("NEEDS_SECONDARY_VERIFICATION");
+  else showVerdict("HIGH_RISK_IMPERSONATION");
+}
+
+static void gatewayCycle(const int16_t *samples, size_t count) {
+  const uint32_t t0 = millis();
+  const VoiceFeatures f = extractVoiceFeatures(samples, count);
+  const VoiceScore s = classifyVoice(f);
+  Serial.printf("[edge] voice features in %lu ms: hf=%.6g centroid_std=%.6g energy_var=%.6g rms=%.4f\n",
+                (unsigned long)(millis() - t0), f.hfRatio, f.centroidStd, f.energyVariance, f.rms);
+  if (s.speech) Serial.printf("[edge] on-device voice liveness=%.4f\n", s.liveness);
+  else Serial.println("[edge] no speech in this clip — voice not scored");
+
+  EdgeImage image;
+  bool haveImage = false;
+#ifdef ENABLE_CAMERA
+  if (camReady) {
+    const bool docMode = digitalRead(MODE_BUTTON_PIN) == LOW;
+    if (captureJpeg(&image.jpg, &image.len)) {
+      const uint32_t t1 = millis();
+      const ImageQuality q = assessImage(image.jpg, image.len);
+      Serial.printf("[edge] image %u B, quality in %lu ms: sharpness=%.1f brightness=%.1f -> %s\n",
+                    (unsigned)image.len, (unsigned long)(millis() - t1), q.sharpness, q.brightness,
+                    q.usable ? "send" : "skip");
+      if (q.usable) {
+        image.kind = docMode ? "document" : "face";
+        image.sharpness = q.sharpness;
+        image.brightness = q.brightness;
+        haveImage = true;
+      }
+    }
+  }
+#endif
+  const GatewayResult r = postEdgeCycle(f, s, haveImage ? &image : nullptr, samples, count);
+#ifdef ENABLE_CAMERA
+  releaseFrame();  // the frame never outlives this cycle
+#endif
+  Serial.printf("[edge] cycle took %lu ms\n", (unsigned long)(millis() - t0));
+  if (r.ok) {
+    Serial.printf("[edge] verdict=%s risk_level=%s\n", r.verdict, r.riskLevel);
+    showVerdict(r.verdict);
+  } else {
+    Serial.println("[edge] gateway unreachable — showing on-device voice verdict");
+    showOfflineVoice(s);
+  }
+}
+#endif
 
 static bool micReady = false;
 
@@ -171,6 +243,13 @@ void loop() {
     return;
   }
   Serial.printf("[loop] captured %u samples\n", (unsigned)sampleCount);
+
+#ifdef USE_GATEWAY
+  gatewayCycle(samples, sampleCount);
+  free(samples);
+  delay(LOOP_INTERVAL_MS);
+  return;
+#endif
 
   VoiceCheckResult voiceRes = postVoiceCheck(samples, sampleCount, SAMPLE_RATE);
   free(samples);

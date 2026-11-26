@@ -278,22 +278,12 @@ def analyze_facial_liveness(image_path: str) -> dict:
     }
 
 
-def analyze_document_authenticity(image_path: str) -> dict:
-    """Analyze official document / ID card for digital tampering and forgery using Error Level Analysis (ELA).
+def document_features(image_path, img):
+    """Raw document heuristic features: (ela_std, ela_mean, faces_found).
 
-    Returns dict with doc_authenticity_score (0..1), is_tampered, document_type, and detected face crop.
+    Shared by analyze_document_authenticity and the evaluation ablation that learns
+    weights for these same features (training/document/doc_heuristics.py).
     """
-    img = cv2.imread(image_path)
-    if img is None:
-        return {
-            "doc_authenticity_score": 0.0,
-            "is_tampered": True,
-            "authenticity_status": "INVALID_IMAGE",
-            "authenticity_status_description": "Image file could not be read.",
-            "document_type": "UNKNOWN",
-            "details": {"error": "Invalid image file"},
-        }
-
     # 1. Error Level Analysis (ELA) for JPEG Compression Grid Disparity
     ela_temp_path = image_path + ".ela.tmp.jpg"
     try:
@@ -322,9 +312,28 @@ def analyze_document_authenticity(image_path: str) -> dict:
     # 2. ID Document Detection (portrait presence check only — nothing is saved to disk)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     faces = _get_face_cascade().detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4)
+    return ela_std, ela_mean, len(faces)
 
-    has_id_portrait = len(faces) > 0
-    multiple_faces_detected = len(faces) > 1
+
+def analyze_document_authenticity(image_path: str) -> dict:
+    """Analyze official document / ID card for digital tampering and forgery using Error Level Analysis (ELA).
+
+    Returns dict with doc_authenticity_score (0..1), is_tampered, document_type, and detected face crop.
+    """
+    img = cv2.imread(image_path)
+    if img is None:
+        return {
+            "doc_authenticity_score": 0.0,
+            "is_tampered": True,
+            "authenticity_status": "INVALID_IMAGE",
+            "authenticity_status_description": "Image file could not be read.",
+            "document_type": "UNKNOWN",
+            "details": {"error": "Invalid image file"},
+        }
+
+    ela_std, ela_mean, faces_found = document_features(image_path, img)
+    has_id_portrait = faces_found > 0
+    multiple_faces_detected = faces_found > 1
 
     # 3. Authenticity Score Calculation
     # Un-edited physical ID photos have uniform ELA variance across the card.
@@ -366,7 +375,7 @@ def analyze_document_authenticity(image_path: str) -> dict:
         "details": {
             "ela_std": round(ela_std, 2),
             "ela_mean": round(ela_mean, 2),
-            "faces_found": len(faces),
+            "faces_found": faces_found,
             "multiple_faces_detected": multiple_faces_detected,
         },
     }
