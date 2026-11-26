@@ -45,13 +45,14 @@ Smart glasses worn by a government / critical-infrastructure employee. During an
 | E11 | Send | Features + score (+ JPEG) to the gateway | HTTP on the local hotspot network, with a device token | Firmware | Edge → gateway | 🔨 P1 (today it posts to the server directly) |
 | E12 | Feedback | Verdict on the glasses | LED blink pattern per verdict | Firmware | Wearer sees it without the phone | ✅ |
 
-### Gateway + wearer app — one program on the wearer's phone
+### Gateway (service) + wearer app (separate web app) — on the wearer's phone
 
 | # | Step | What | How | Where | Why | Status |
 |---|---|---|---|---|---|---|
 | G1 | Receive | Accept data from the paired glasses | Small Python web service; rejects requests without the device token | Phone (Termux); laptop fallback, same code | Objective 1 | 🔨 P1 |
 | G2 | Forward | Relay to the analysis service | HTTPS + API key held only by the gateway; short retry queue if the link drops | Phone | Glasses never hold server credentials | 🔨 P1 |
-| G3 | **Wearer app** | Choose the scenario (video call / voice call / in person), optionally enter the caller's number or link, see each verdict + recommended action + history | Mobile-friendly web page served by the gateway, added to the home screen; verdicts pushed live, shown as **phone notification + vibration** | Phone | Discreet feedback (replaces bone conduction); scenario tells fusion which checks are required | 🔨 P1 |
+| G3 | Gateway app interface | Scenario/session, live verdict stream, history, status for the wearer app | `POST /app/session`, `GET /app/status`, `GET /app/history`, WebSocket `/app/stream` (contract in the app teammate's brief, 26 Nov) | Phone | Fixed contract lets the app be built in parallel | 🔨 P1 |
+| G4 | **Wearer app** | Choose the scenario (video call / voice call / in person), optionally enter the caller's number or link, see each verdict + recommended action + module status + history | Separate React + Vite + Tailwind web app (PWA, add to home screen) in `wearer-app/`, served by the gateway at `localhost:8080`; verdicts arrive over the WebSocket and are shown as **phone notification + vibration** | Phone | Discreet feedback (replaces bone conduction); scenario tells fusion which checks are required | 🔨 P1 (app teammate) |
 
 ### Analysis service (FastAPI) — laptop as the prototype server
 
@@ -81,7 +82,7 @@ Smart glasses worn by a government / critical-infrastructure employee. During an
 | Module | Rungs we run | Data | Time-box | If the model rung fails |
 |---|---|---|---|---|
 | **3.1 Voice** | Done: all 5 rungs evaluated | ASVspoof, In-the-Wild, glasses | **0 — no more training.** Only: record the 2 missing glasses batches (20 min) | — (learned weights deployed) |
-| **3.2 Face** | (1) heuristic · (2) learned weights on its 3 features · (3) a published pretrained deepfake detector, used as-is · (4) fine-tune a small ImageNet CNN — **only if FaceForensics++ is approved by 29 Nov** | Own-device set: team members live vs. printed photo vs. phone/laptop screen replay, through the glasses camera (collected by the team, ~1 h) · FaceForensics++ c23 subset (~10 GB) if approved | 1 day | Deploy heuristic or learned weights, whichever wins on the own-device set |
+| **3.2 Face** | (1) heuristic · (2) learned weights on its 3 features · (3) a published pretrained deepfake detector, used as-is · (4) fine-tune a small ImageNet-pretrained CNN on FaceForensics++ face crops (**access granted and c23 downloaded 26 Nov**: 1,000 originals + 5 × 1,000 manipulated videos) | Own-device set: team members live vs. printed photo vs. phone/laptop screen replay, through the glasses camera (collected by the team, ~1 h) · FaceForensics++ c23 (10.2 GB, on disk; train/val/test split by video) | 1 day | Deploy heuristic or learned weights, whichever wins on the own-device set |
 | **3.3 Document** | (1) ELA heuristic · (2) learned weights on ELA features · (3) EfficientNet-B0 (ImageNet-pretrained) fine-tuned on SIDTD — the SIDTD authors' own baseline approach | SIDTD (open download via its Python package; size to confirm before download) · team-made mock Indian-style SPECIMEN IDs, genuine + tampered, photographed through the glasses (~1 h) | 1 day | Deploy heuristic or learned weights |
 | **3.4 Face-to-ID** | (a) swap OpenCV for a stronger detector (RetinaFace or MTCNN in DeepFace) · (b) pick the threshold on LFW folds for ≤1% false matches | LFW (have it) · team members vs. their mock IDs | ½ day | Keep FaceNet + OpenCV with the fold-chosen threshold (already measured: 27% genuine rejected at 1% false matches) |
 | **3.5 Fusion** | Calibrate each module's score on its development data; learn weights on development data; compare with the hand-set weights | Module development splits; scripted scenarios on the glasses | ½ day | Hand-set weights with the new verdict mapping |
@@ -93,7 +94,7 @@ Smart glasses worn by a government / critical-infrastructure employee. During an
 | # | What | How | Status |
 |---|---|---|---|
 | EV1 | Voice | ASVspoof / In-the-Wild / glasses with real and AI voice through the same phone speaker | ✅ / ✅ / 🔨 2 batches |
-| EV2 | Face | Own-device set (+ FaceForensics++ if approved) | 🔨 |
+| EV2 | Face | FaceForensics++ test split (T1) + own-device set (T3) | 🔨 |
 | EV3 | Document | SIDTD test split + mock IDs through the glasses | 🔨 |
 | EV4 | Face-to-ID | LFW + own-device | ✅ baseline · 🔨 after fix |
 | EV5 | Fusion | Scripted scenarios on the glasses: each scenario genuine and attacked; share of attacks reaching Trusted | 🔨 |
@@ -121,10 +122,11 @@ Smart glasses worn by a government / critical-infrastructure employee. During an
 | Block | Steps | Estimate | Owner |
 |---|---|---|---|
 | Edge features + TinyML A + image quality + send to gateway | E5, E6, E9, E11 | 1 day | Claude (code), Jeevant (flash/test) |
-| Gateway + wearer app | G1–G3 | 1 day | Claude, Jeevant |
+| Gateway service + app interface | G1–G3 | ¾ day | Claude, Jeevant |
+| Wearer app | G4 | 3–4 days, in parallel | App teammate |
 | Server: auth, voice deploy, threat-intel, verdicts, audit chain | S1, S2, S6, S7, S8 | 1 day | Claude |
 | Security-team dashboard + manual-check update | D1, D2 | ½ day | Claude |
-| Face module + data | S3, EV2 | 1 day | Team (data, ~1 h), Claude |
+| Face module + data | S3, EV2 | 1 day (fine-tune run on the GPU server if available) | Team (data, ~1 h), Claude |
 | Document module + data | S4, EV3 | 1 day | Team (mock IDs, ~1 h), Claude; GPU run on the bigger server if available |
 | Face-to-ID fix, fusion calibration | S5, S7, EV4 | ½ day | Claude |
 | Scenario tests, edge + latency measurements | EV1, EV5–EV7 | ½ day | Jeevant + team, Claude |
@@ -136,5 +138,5 @@ Available: 27–28 Nov go to the documents; build days are 29 Nov – 3 Dec (5 d
 ## 7. Decisions needed before freezing
 
 1. Approve this scope (or mark changes).
-2. FaceForensics++: submit the form today if not done; we proceed without it either way.
+2. ~~FaceForensics++~~ — access granted, c23 downloaded 26 Nov.
 3. Mentor's answers from 20 Nov (the "rarely Trusted" rule, the ladder rule, patent filing order) — only wording depends on them.

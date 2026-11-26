@@ -129,7 +129,9 @@ const DocumentVerificationCard = ({ liveFaceFile, onComplete, onScore }) => {
           label="Face-to-ID Sync Match"
           value={
             syncResult
-              ? `${(syncResult.face_id_match_score * 100).toFixed(1)}% (${syncResult.verified_identity ? "MATCHED" : "UNMATCHED"})`
+              ? (syncResult.face_id_match_score == null
+                ? "Not evaluated"
+                : `${(syncResult.face_id_match_score * 100).toFixed(1)}% (${syncResult.verified_identity ? "MATCHED" : "UNMATCHED"})`)
               : liveFaceFile && docResult
               ? "Synchronized"
               : "--"

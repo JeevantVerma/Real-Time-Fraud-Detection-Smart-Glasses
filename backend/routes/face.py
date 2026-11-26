@@ -9,9 +9,26 @@ from fastapi import APIRouter, File, UploadFile, HTTPException
 
 # Local application imports
 from utils.anti_spoofing import analyze_facial_liveness
+from utils.collection import save_copy
 
 # Create a router for face-related endpoints
 router = APIRouter()
+
+# Face-to-ID operating point (eval/face_id/score_lfw.py --detector mtcnn, 2026-11-26):
+# the OpenCV detector + whole-frame fallback gave 16.0% EER on LFW; MTCNN gives 8.2%.
+# FACE_ID_THRESHOLD is the raw similarity (1 - cosine distance / 0.8) chosen on 9 LFW
+# folds for <=1% false matches (tested on the 10th: FMR 1.03%, FNMR 14.5%). The score
+# sent to fusion is remapped so this threshold lands on fusion's 0.65 flag line.
+FACE_ID_DETECTOR = "mtcnn"
+FACE_ID_THRESHOLD = 0.312
+FLAG_LINE = 0.65
+
+
+def _aligned(similarity: float) -> float:
+    """Piecewise-linear, monotone: [0, thr] -> [0, 0.65], [thr, 1] -> [0.65, 1]."""
+    if similarity <= FACE_ID_THRESHOLD:
+        return FLAG_LINE * similarity / FACE_ID_THRESHOLD
+    return FLAG_LINE + (1 - FLAG_LINE) * (similarity - FACE_ID_THRESHOLD) / (1 - FACE_ID_THRESHOLD)
 
 
 @router.post("/face-check")
@@ -35,6 +52,7 @@ async def face_check(image: UploadFile = File(...)):
     try:
         # Facial Liveness & Deepfake Analysis (no stored reference — analyzes the live capture itself)
         liveness_res = analyze_facial_liveness(file_path)
+        save_copy(file_path, "image", "face")  # consented T3 collection, off unless labelled — see utils/collection.py
 
         return {
             "module": "facial_deepfake_liveness",
@@ -70,27 +88,34 @@ async def face_to_id_sync(
         with open(id_path, "wb") as buffer:
             buffer.write(await id_document.read())
 
-        # Perform DeepFace matching between live capture and ID document
+        # Compare the live face with the ID presented in this same request only.
         try:
             from deepface import DeepFace
             res = DeepFace.verify(
                 img1_path=live_path,
                 img2_path=id_path,
-                detector_backend="opencv",
+                detector_backend=FACE_ID_DETECTOR,
                 model_name="Facenet",
                 enforce_detection=False,
             )
-            verified = res.get("verified", False)
-            distance = res.get("distance", 1.0)
-            similarity_score = max(0.0, min(1.0, 1.0 - (distance / 0.8)))
-        except Exception:
-            verified = False
-            similarity_score = 0.30
+            similarity = max(0.0, min(1.0, 1.0 - (res.get("distance", 1.0) / 0.8)))
+        except Exception as exc:
+            # A failed match is "not evaluated", never a silent low score that would read as a hard fail.
+            return {
+                "module": "face_to_id_sync",
+                "face_id_match_score": None,
+                "verified_identity": None,
+                "detail": f"Face-to-ID matching failed: {type(exc).__name__}",
+                "status": "success",
+            }
 
+        score = _aligned(similarity)
         return {
             "module": "face_to_id_sync",
-            "face_id_match_score": round(similarity_score, 2),
-            "verified_identity": verified,
+            "face_id_match_score": round(score, 4),
+            "verified_identity": score > FLAG_LINE,
+            "raw_similarity": round(similarity, 4),
+            "detector": FACE_ID_DETECTOR,
             "status": "success",
         }
     finally:

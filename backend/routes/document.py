@@ -9,6 +9,7 @@ from fastapi import APIRouter, File, UploadFile, HTTPException
 
 # Local application imports
 from utils.anti_spoofing import analyze_document_authenticity
+from utils.collection import save_copy
 
 # Create a router for document-related endpoints
 router = APIRouter()
@@ -35,6 +36,7 @@ async def document_check(document: UploadFile = File(...)):
     try:
         # Perform Error Level Analysis (ELA) and face crop extraction
         doc_res = analyze_document_authenticity(file_path)
+        save_copy(file_path, "image", "doc")  # consented T3 collection, off unless labelled — see utils/collection.py
 
         return {
             "module": "document_verification",

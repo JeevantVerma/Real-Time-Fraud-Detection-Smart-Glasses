@@ -1,0 +1,8 @@
+[
+  {"id": "ti-001", "type": "phone", "value": "+910000000001", "severity": "high", "source": "demo seed (fictional)", "added": "2026-11-26", "note": "Fictional: caller impersonating a Joint Secretary's office"},
+  {"id": "ti-002", "type": "phone", "value": "+910000000002", "severity": "medium", "source": "demo seed (fictional)", "added": "2026-11-26", "note": "Fictional: repeated 'urgent transfer' calls to finance staff"},
+  {"id": "ti-003", "type": "domain", "value": "gov-verify.example", "severity": "high", "source": "demo seed (fictional)", "added": "2026-11-26", "note": "Fictional: look-alike government verification portal"},
+  {"id": "ti-004", "type": "domain", "value": "nic-mail-update.test", "severity": "medium", "source": "demo seed (fictional)", "added": "2026-11-26", "note": "Fictional: credential-harvesting mail update page"},
+  {"id": "ti-005", "type": "domain", "value": "cbi-notice.example", "severity": "high", "source": "demo seed (fictional)", "added": "2026-11-26", "note": "Fictional: 'digital arrest' notice site"},
+  {"id": "ti-006", "type": "document_sha256", "value": "0000000000000000000000000000000000000000000000000000000000000001", "severity": "high", "source": "demo seed (fictional)", "added": "2026-11-26", "note": "Fictional: known forged order file"}
+]

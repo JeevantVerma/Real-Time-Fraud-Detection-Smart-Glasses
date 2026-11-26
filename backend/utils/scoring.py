@@ -27,6 +27,41 @@ BORDERLINE_MARGIN = 0.03
 
 _SEVERITY_RANK = {"SAFE": 0, "SUSPICIOUS": 1, "FRAUD": 2}
 
+# ---- Verdict layer (docs/FINAL_SCOPE.md S7) -------------------------------
+# Four wearer-facing verdicts on top of the risk level above. risk_level stays in
+# the response for the firmware LED and the dashboard.
+TRUSTED = "TRUSTED"
+SECONDARY = "NEEDS_SECONDARY_VERIFICATION"
+HIGH_RISK = "HIGH_RISK_IMPERSONATION"
+INSUFFICIENT = "INSUFFICIENT_EVIDENCE"
+_VERDICT_RANK = {TRUSTED: 0, SECONDARY: 1, HIGH_RISK: 2}
+_LEVEL_TO_VERDICT = {"SAFE": TRUSTED, "SUSPICIOUS": SECONDARY, "FRAUD": HIGH_RISK}
+
+# Checks each scenario needs before any verdict other than "Insufficient evidence".
+SCENARIO_REQUIREMENTS: Dict[str, Tuple[str, ...]] = {
+    "video_call": ("voice_liveness", "face_liveness"),
+    "voice_call": ("voice_liveness",),
+    "in_person": ("doc_authenticity", "face_id_match"),
+}
+_CHECK_NAMES = {
+    "voice_liveness": "voice", "face_liveness": "face",
+    "face_id_match": "face-to-ID match", "doc_authenticity": "document",
+}
+_ACTIONS = {
+    TRUSTED: {
+        "_": "No impersonation indicators found. Proceed, following normal procedure.",
+    },
+    SECONDARY: {
+        "in_person": "Do not grant access yet. Verify the ID with the issuing office or a second officer first.",
+        "_": "Do not act yet. End the call and call back on a number from the official directory.",
+    },
+    HIGH_RISK: {
+        "in_person": "Likely impersonation. Do not grant access; keep the visitor at the desk and contact security.",
+        "_": "Likely impersonation. Do not share information, approve requests or make payments. "
+             "End the call and report it to your security team.",
+    },
+}
+
 
 def _round_score(value: float) -> float:
     """Round scores to two decimal places for clean output."""
@@ -77,11 +112,38 @@ def _recommendation_for(risk_level: str, escalated: bool, borderline: bool) -> T
     return text, tone
 
 
+def _verdict(risk_level: Optional[str], borderline: bool, evaluated: Dict[str, float],
+             scenario: Optional[str], threat: Optional[dict]) -> Tuple[str, str, List[str]]:
+    """Wearer-facing verdict + recommended action + the scenario's missing checks."""
+    missing = [m for m in SCENARIO_REQUIREMENTS.get(scenario, ()) if m not in evaluated]
+    threat_level = None
+    if threat and threat.get("matched"):
+        threat_level = HIGH_RISK if threat.get("threat_score", 0) >= 1.0 else SECONDARY
+
+    if missing and threat_level is None:
+        names = ", ".join(_CHECK_NAMES[m] for m in missing)
+        return INSUFFICIENT, (f"Not enough evidence for a verdict: {names} not checked. Capture again, or verify "
+                              "through another channel before acting."), missing
+
+    verdict = _LEVEL_TO_VERDICT[risk_level] if risk_level else SECONDARY
+    if verdict == TRUSTED and borderline:  # attacks should rarely reach Trusted: close calls go to secondary
+        verdict = SECONDARY
+    if threat_level and _VERDICT_RANK[threat_level] > _VERDICT_RANK[verdict]:
+        verdict = threat_level
+    actions = _ACTIONS[verdict]
+    action = actions.get(scenario, actions["_"])
+    if threat_level:
+        action += " The caller's number or link matches a known-bad indicator."
+    return verdict, action, missing
+
+
 def fuse_multi_modal_scores(
     voice_liveness_score: Optional[float] = None,
     face_liveness_score: Optional[float] = None,
     face_id_match_score: Optional[float] = None,
     doc_authenticity_score: Optional[float] = None,
+    scenario: Optional[str] = None,
+    threat_intel: Optional[dict] = None,
 ) -> dict:
     """Combine multi-modal verification signals into a unified Fraud Risk Score.
 
@@ -111,7 +173,17 @@ def fuse_multi_modal_scores(
     unchecked: List[str] = [key for key, value in raw_scores.items() if value is None]
 
     if not evaluated:
-        raise ValueError("At least one modality score must be provided.")
+        if scenario is None:
+            raise ValueError("At least one modality score must be provided.")
+        verdict, action, missing = _verdict(None, False, evaluated, scenario, threat_intel)
+        return {
+            "fraud_risk_score": None, "liveness_index": None, "risk_level": None,
+            "recommendation": action, "audio_alert_tone": None, "borderline": False, "escalated": False,
+            "evaluated_modalities": [], "unchecked_modalities": unchecked,
+            "modalities": {key: None for key in MODALITY_WEIGHTS},
+            "scenario": scenario, "verdict": verdict, "recommended_action": action,
+            "missing_checks": missing, "threat_intel": threat_intel,
+        }
 
     weight_total = sum(MODALITY_WEIGHTS[key] for key in evaluated)
     liveness_index = sum(evaluated[key] * MODALITY_WEIGHTS[key] for key in evaluated) / weight_total
@@ -130,6 +202,7 @@ def fuse_multi_modal_scores(
     )
 
     recommendation, audio_alert_tone = _recommendation_for(risk_level, escalated, borderline)
+    verdict, action, missing = _verdict(risk_level, borderline, evaluated, scenario, threat_intel)
 
     return {
         "fraud_risk_score": fraud_risk_score,
@@ -142,4 +215,9 @@ def fuse_multi_modal_scores(
         "evaluated_modalities": sorted(evaluated.keys()),
         "unchecked_modalities": unchecked,
         "modalities": {key: evaluated.get(key) for key in MODALITY_WEIGHTS},
+        "scenario": scenario,
+        "verdict": verdict,
+        "recommended_action": action,
+        "missing_checks": missing,
+        "threat_intel": threat_intel,
     }
