@@ -136,39 +136,20 @@ def analyze_voice_liveness(audio_path: str) -> dict:
         }
 
 
-def analyze_facial_liveness(image_path: str) -> dict:
-    """Analyze face image for AI Deepfake (GAN/Diffusion), screen replay, or print presentation attack.
+def face_features(img):
+    """Raw face heuristic features on the largest Haar-detected face, or None if no face.
 
-    Returns dict with face_liveness_score (0..1), is_deepfake, liveness_status, and details.
+    Returns (laplacian_var, freq_ratio, chroma_var, faces_found). Shared by
+    analyze_facial_liveness and the evaluation ablation that learns weights for
+    these same features (training/face/face_heuristics.py).
     """
-    img = cv2.imread(image_path)
-    if img is None:
-        return {
-            "face_liveness_score": 0.0,
-            "is_deepfake": True,
-            "liveness_status": "INVALID_IMAGE",
-            "liveness_status_description": "Image file could not be read.",
-            "details": {"error": "Could not read image file"},
-        }
-
-    # 0. Face-presence gate — without this, the heuristics below happily score
-    # blank walls or empty frames. No face means the interaction can't be
-    # verified, so this fails closed rather than defaulting to "genuine".
     full_gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     faces = _get_face_cascade().detectMultiScale(full_gray, scaleFactor=1.1, minNeighbors=4)
-
     if len(faces) == 0:
-        return {
-            "face_liveness_score": 0.05,
-            "is_deepfake": True,
-            "liveness_status": "NO_FACE_DETECTED",
-            "liveness_status_description": "No face was detected in frame.",
-            "details": {"faces_found": 0, "multiple_faces_detected": False},
-        }
+        return None
 
     # If more than one face is in frame, analyze the largest — the subject
     # closest to camera — rather than an arbitrary detection-order index.
-    multiple_faces_detected = len(faces) > 1
     fx, fy, fw, fh = max(faces, key=lambda f: f[2] * f[3])
 
     # Pad the crop so liveness cues near the face edge (hairline, jaw) aren't clipped.
@@ -203,6 +184,39 @@ def analyze_facial_liveness(image_path: str) -> dict:
     cr_var = float(np.var(ycrcb[:, :, 1]))
     cb_var = float(np.var(ycrcb[:, :, 2]))
     chroma_var = cr_var + cb_var
+
+    return laplacian_var, freq_ratio, chroma_var, len(faces)
+
+
+def analyze_facial_liveness(image_path: str) -> dict:
+    """Analyze face image for AI Deepfake (GAN/Diffusion), screen replay, or print presentation attack.
+
+    Returns dict with face_liveness_score (0..1), is_deepfake, liveness_status, and details.
+    """
+    img = cv2.imread(image_path)
+    if img is None:
+        return {
+            "face_liveness_score": 0.0,
+            "is_deepfake": True,
+            "liveness_status": "INVALID_IMAGE",
+            "liveness_status_description": "Image file could not be read.",
+            "details": {"error": "Could not read image file"},
+        }
+
+    # 0. Face-presence gate — without this, the heuristics below happily score
+    # blank walls or empty frames. No face means the interaction can't be
+    # verified, so this fails closed rather than defaulting to "genuine".
+    feats = face_features(img)
+    if feats is None:
+        return {
+            "face_liveness_score": 0.05,
+            "is_deepfake": True,
+            "liveness_status": "NO_FACE_DETECTED",
+            "liveness_status_description": "No face was detected in frame.",
+            "details": {"faces_found": 0, "multiple_faces_detected": False},
+        }
+    laplacian_var, freq_ratio, chroma_var, faces_found = feats
+    multiple_faces_detected = faces_found > 1
 
     # 4. Score Calculation
     liveness_score = 0.50
@@ -258,7 +272,7 @@ def analyze_facial_liveness(image_path: str) -> dict:
             "laplacian_variance": round(laplacian_var, 2),
             "fft_frequency_ratio": round(freq_ratio, 3),
             "chroma_variance": round(chroma_var, 2),
-            "faces_found": len(faces),
+            "faces_found": faces_found,
             "multiple_faces_detected": multiple_faces_detected,
         },
     }
