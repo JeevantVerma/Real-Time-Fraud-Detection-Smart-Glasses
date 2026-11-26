@@ -2,6 +2,10 @@ fastapi
 uvicorn
 python-multipart
 deepface
+mtcnn  # face-to-ID detector (routes/face.py)
 opencv-python
 tf-keras
 soundfile
+numpy
+scipy
+pillow
