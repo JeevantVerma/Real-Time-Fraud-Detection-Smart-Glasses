@@ -38,6 +38,9 @@ HISTORY_SIZE = 50
 STATUS_POLL_SECONDS = 5.0
 GLASSES_TIMEOUT_SECONDS = 30.0
 MAX_CYCLE_BYTES = 8 * 1024 * 1024  # one cycle: a few-second WAV plus two VGA JPEGs is far below this
+# The glasses wait 20 s for an answer (firmware/src/gateway.cpp). Whatever the server
+# does, answer within this budget, falling back to the offline verdict if needed.
+CYCLE_BUDGET_SECONDS = 17.0
 
 # Starlette spools an uploaded file to a temporary file on disk once it passes
 # spool_max_size (1 MB by default). Raise it above the largest request accepted,
@@ -108,8 +111,8 @@ def _score(resp: Optional[dict], key: str) -> Optional[float]:
 
 
 def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport] = None,
-               retry_delays=None, poll_server: bool = True) -> FastAPI:
-    """transport / retry_delays / poll_server exist for the tests."""
+               retry_delays=None, poll_server: bool = True, cycle_budget: float = CYCLE_BUDGET_SECONDS) -> FastAPI:
+    """transport / retry_delays / poll_server / cycle_budget exist for the tests."""
     if not settings.device_token:
         raise ValueError("DEVICE_TOKEN is not set: the glasses interface would be open to anyone.")
 
@@ -219,6 +222,9 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
         jpeg = await image.read() if image is not None else None
         id_jpeg = await id_document.read() if id_document is not None else None
 
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + cycle_budget
+
         # Fan out to the server in parallel.
         calls = {}
         if features is not None:
@@ -231,7 +237,13 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
         if jpeg and id_jpeg:
             calls["face_id"] = server.face_to_id(jpeg, id_jpeg)
 
-        results = dict(zip(calls, await asyncio.gather(*calls.values(), return_exceptions=True)))
+        try:
+            gathered = await asyncio.wait_for(asyncio.gather(*calls.values(), return_exceptions=True),
+                                              timeout=cycle_budget)
+            results = dict(zip(calls, gathered))
+        except asyncio.TimeoutError:
+            log.warning("server checks took longer than %.0f s; treating the server as unreachable", cycle_budget)
+            results = {name: ServerUnreachable("cycle budget exceeded") for name in calls}
         unreachable = any(isinstance(r, ServerUnreachable) for r in results.values())
         for name, r in results.items():
             if isinstance(r, ServerError):
@@ -270,9 +282,10 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
                 event = events.no_evidence_event(session)
             else:
                 try:
-                    resp = await server.risk_score(payload)
+                    remaining = max(deadline - loop.time(), 0.5)
+                    resp = await asyncio.wait_for(server.risk_score(payload), timeout=remaining)
                     event = events.from_risk_score(resp, events.build_modules(scores, sources), session)
-                except ServerUnreachable:
+                except (ServerUnreachable, asyncio.TimeoutError):
                     unreachable = True
                 except ServerError as exc:
                     log.warning("server rejected /risk-score: %s", exc)

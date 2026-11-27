@@ -13,6 +13,7 @@ log = logging.getLogger("gateway.server")
 
 RETRY_DELAYS = (1.0, 2.0)  # two retries: wait 1 s, then 2 s
 ANALYSIS_TIMEOUT = 60.0     # face-to-ID loads its model on the first call
+CONNECT_TIMEOUT = 3.0       # fail fast when the server can't be reached at all
 HEALTH_TIMEOUT = 3.0
 _RETRY_STATUS = {502, 503, 504}
 
@@ -45,7 +46,8 @@ class ServerClient:
         headers = {"X-API-Key": api_key} if api_key else {}
         self.retry_delays = tuple(retry_delays)
         self.client = httpx.AsyncClient(base_url=base_url, headers=headers, verify=verify,
-                                        timeout=ANALYSIS_TIMEOUT, transport=transport)
+                                        timeout=httpx.Timeout(ANALYSIS_TIMEOUT, connect=CONNECT_TIMEOUT),
+                                        transport=transport)
 
     async def close(self):
         await self.client.aclose()

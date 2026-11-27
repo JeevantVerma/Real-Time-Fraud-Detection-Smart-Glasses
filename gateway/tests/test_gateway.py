@@ -148,6 +148,22 @@ class CycleTests(unittest.TestCase):
             self.assertEqual(r.json()["verdict"], events.INSUFFICIENT)  # no scores, no session
             self.assertNotIn("/risk-score", stub.paths())
 
+    def test_firmware_shaped_request(self):
+        # Exactly what firmware/src/gateway.cpp sends: null device score when no speech,
+        # image part named capture.jpg followed by kind / sharpness / brightness fields.
+        stub = StubServer()
+        features = '{"high_frequency_ratio":0.0043,"spectral_centroid_std":966,"energy_variance":0.019,' \
+                   '"rms":0.12,"device_liveness_score":null}'
+        parts = [("voice_features", (None, features)), ("image", ("capture.jpg", b"jpeg", "image/jpeg")),
+                 ("kind", (None, "face")), ("sharpness", (None, "153.2")), ("brightness", (None, "0.47"))]
+        with make_client(stub) as c:
+            r = c.post("/edge/cycle", headers=EDGE, files=parts)
+            self.assertEqual(r.status_code, 200, r.text)
+            self.assertEqual(set(r.json()) >= {"verdict", "risk_level", "recommended_action"}, True)
+            self.assertCountEqual(stub.paths(), ["/voice-features", "/face-check", "/risk-score"])
+            self.assertNotIn("device_liveness_score", json.loads(stub.requests[0].content)
+                             if stub.requests[0].url.path == "/voice-features" else {})
+
     def test_bad_features(self):
         with make_client(StubServer()) as c:
             r = c.post("/edge/cycle", headers=EDGE, files=[("voice_features", (None, '{"rms": 1}'))])
@@ -192,6 +208,24 @@ class OfflineTests(unittest.TestCase):
         with make_client(StubServer(down=True)) as c:
             r = c.post("/edge/cycle", headers=EDGE, files=cycle_parts(features=features))
             self.assertEqual(r.status_code, 503)
+
+    def test_hanging_server_still_answers_within_budget(self):
+        import asyncio
+        import time as _time
+
+        async def hang(request):
+            await asyncio.sleep(5)
+            return httpx.Response(200, json={})
+
+        settings = Settings(server_url="http://server", device_token=TOKEN)
+        app = create_app(settings, transport=httpx.MockTransport(hang), retry_delays=(0, 0),
+                         poll_server=False, cycle_budget=0.3)
+        with TestClient(app) as c:
+            start = _time.monotonic()
+            r = c.post("/edge/cycle", headers=EDGE, files=cycle_parts())
+            self.assertLess(_time.monotonic() - start, 2.0)
+            self.assertEqual(r.status_code, 200, r.text)
+            self.assertTrue(r.json()["offline"])
 
     def test_offline_verdict_mirrors_fusion(self):
         cases = {0.95: "TRUSTED", 0.79: "TRUSTED", 0.77: "NEEDS_SECONDARY_VERIFICATION",
