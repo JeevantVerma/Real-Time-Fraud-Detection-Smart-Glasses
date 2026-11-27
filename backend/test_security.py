@@ -57,6 +57,10 @@ check("high-severity indicator overrides a trusted voice",
       f(voice_liveness_score=0.95, scenario="voice_call", threat_intel=hi)["verdict"] == scoring.HIGH_RISK)
 check("no scores but scenario -> insufficient, no exception",
       f(scenario="in_person")["verdict"] == scoring.INSUFFICIENT)
+check("in person, face-to-ID fails but document missing -> high risk, not insufficient",
+      f(face_id_match_score=0.0, face_liveness_score=0.93, scenario="in_person")["verdict"] == scoring.HIGH_RISK)
+check("video call, face passes but voice missing -> still insufficient",
+      f(face_liveness_score=0.95, scenario="video_call")["verdict"] == scoring.INSUFFICIENT)
 check("legacy call without scenario still has risk_level", f(voice_liveness_score=0.9)["risk_level"] == "SAFE")
 
 # --- deployed voice model: speech gate

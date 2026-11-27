@@ -120,7 +120,9 @@ def _verdict(risk_level: Optional[str], borderline: bool, evaluated: Dict[str, f
     if threat and threat.get("matched"):
         threat_level = HIGH_RISK if threat.get("threat_score", 0) >= 1.0 else SECONDARY
 
-    if missing and threat_level is None:
+    # Missing checks can stop a TRUSTED verdict, but must never hide evidence of an attack:
+    # a module that already failed (risk FRAUD) or a threat-intel match still gives a verdict.
+    if missing and threat_level is None and risk_level != "FRAUD":
         names = ", ".join(_CHECK_NAMES[m] for m in missing)
         return INSUFFICIENT, (f"Not enough evidence for a verdict: {names} not checked. Capture again, or verify "
                               "through another channel before acting."), missing

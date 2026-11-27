@@ -45,6 +45,37 @@ async def require_api_key(request: Request, call_next):
     return await call_next(request)
 
 
+# Load the face model (TorchScript + MTCNN) in the background at startup, so the first
+# live check isn't delayed by ~25 s of loading and warm-up.
+@app.on_event("startup")
+def _warm_up_models():
+    import threading
+
+    def warm():
+        try:
+            import numpy as np
+            from utils import face_model
+            if face_model.available():
+                face_model.assess(np.zeros((480, 640, 3), dtype=np.uint8))
+                print("[startup] face model ready")
+        except Exception as exc:  # never block startup on a model problem
+            print(f"[startup] face model warm-up failed: {exc}")
+        try:
+            # Face-to-ID loads FaceNet + MTCNN on its first call (~15 s), which alone would blow
+            # the phone gateway's 17 s cycle budget — load them now on a blank pair of images.
+            import numpy as np
+            from deepface import DeepFace
+            from routes.face import FACE_ID_DETECTOR
+            blank = np.zeros((160, 160, 3), dtype=np.uint8)
+            DeepFace.verify(img1_path=blank, img2_path=blank, detector_backend=FACE_ID_DETECTOR,
+                            model_name="Facenet", enforce_detection=False)
+            print("[startup] face-to-ID model ready")
+        except Exception as exc:
+            print(f"[startup] face-to-ID warm-up failed: {exc}")
+
+    threading.Thread(target=warm, daemon=True).start()
+
+
 # Include modular routers
 app.include_router(face_router)
 app.include_router(voice_router)

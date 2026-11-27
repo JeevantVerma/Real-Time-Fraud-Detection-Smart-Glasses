@@ -8,6 +8,9 @@ from uuid import uuid4
 from fastapi import APIRouter, File, UploadFile, HTTPException
 
 # Local application imports
+import cv2
+
+from utils import face_model
 from utils.anti_spoofing import analyze_facial_liveness
 from utils.collection import save_copy
 
@@ -29,6 +32,25 @@ def _aligned(similarity: float) -> float:
     if similarity <= FACE_ID_THRESHOLD:
         return FLAG_LINE * similarity / FACE_ID_THRESHOLD
     return FLAG_LINE + (1 - FLAG_LINE) * (similarity - FACE_ID_THRESHOLD) / (1 - FACE_ID_THRESHOLD)
+
+
+# Graded labels for the deployed face model's 0–1 score (same names the dashboard styles).
+_FACE_BANDS = (
+    (0.65, "LIKELY_GENUINE", "Consistent with a genuine live face."),
+    (0.50, "BORDERLINE_CLOSE_TO_GENUINE",
+     "Close to the genuine threshold — recommend a manual re-check rather than an automatic decision."),
+    (0.30, "ATYPICAL_VISUAL_PROFILE",
+     "The face model leans manipulated. This may indicate a deepfake or replayed face, or capture conditions the "
+     "model has not seen — not confirmed as either."),
+    (0.0, "STRONG_PRESENTATION_ATTACK_INDICATORS", "The face model places this clearly on the manipulated side."),
+)
+
+
+def _face_band(score):
+    for floor, label, description in _FACE_BANDS:
+        if score >= floor:
+            return label, description
+    return _FACE_BANDS[-1][1], _FACE_BANDS[-1][2]
 
 
 @router.post("/face-check")
@@ -53,6 +75,21 @@ async def face_check(image: UploadFile = File(...)):
         # Facial Liveness & Deepfake Analysis (no stored reference — analyzes the live capture itself)
         liveness_res = analyze_facial_liveness(file_path)
         save_copy(file_path, "image", "face")  # consented T3 collection, off unless labelled — see utils/collection.py
+
+        if face_model.available():
+            # Deployed approach (eval/results/face.md); the heuristic is kept as a reported comparison.
+            res = face_model.assess(cv2.imread(file_path))
+            details = {"model": "EfficientNet-B0 fine-tuned on FaceForensics++", "logit": res["logit"],
+                       "heuristic_score": liveness_res["face_liveness_score"]}
+            if not res["face_found"]:
+                return {"module": "facial_deepfake_liveness", "face_liveness_score": None, "is_deepfake": None,
+                        "liveness_status": "NO_FACE_DETECTED",
+                        "liveness_status_description": "No face was detected in frame — face not evaluated.",
+                        "details": details, "status": "success"}
+            label, description = _face_band(res["face_liveness_score"])
+            return {"module": "facial_deepfake_liveness", "face_liveness_score": res["face_liveness_score"],
+                    "is_deepfake": res["face_liveness_score"] < face_model.FLAG_LINE, "liveness_status": label,
+                    "liveness_status_description": description, "details": details, "status": "success"}
 
         return {
             "module": "facial_deepfake_liveness",
