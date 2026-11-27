@@ -5,6 +5,7 @@ deepface
 mtcnn  # face-to-ID detector (routes/face.py)
 opencv-python
 tf-keras
+torch  # face CNN (utils/face_model.py); CPU build is enough: pip install torch --index-url https://download.pytorch.org/whl/cpu
 soundfile
 numpy
 scipy

@@ -35,3 +35,12 @@ EER is threshold-free (each set's own). APCER/BPCER use the threshold frozen fro
 | FaceShifter | 140 | 10.71% |
 | FaceSwap | 140 | 9.29% |
 | NeuralTextures | 140 | 20.00% |
+
+**Face CNN fine-tuned — frame-level** (each frame scored on its own, as one live check sees it; CI clustered by source video; measured 2026-11-27)
+
+| Split | Frames (real / fake) | EER [95% CI] | AUC |
+|---|---|---|---|
+| ffpp_c23_val | 560 / 2791 | 14.65% [12.86, 16.80] | 0.9192 |
+| ffpp_c23_test | 556 / 2786 | 15.11% [13.08, 17.72] | 0.9236 |
+
+Video-level (mean of 4 frames) is 12.86% on test, so averaging frames gains ~2 points; a single live frame is only slightly noisier.
