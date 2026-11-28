@@ -109,7 +109,7 @@ Every request needs the `X-Device-Token` header; otherwise the answer is `401`, 
 | `voice_features`: JSON `{high_frequency_ratio, spectral_centroid_std, energy_variance, rms, device_liveness_score}` | `POST /voice-features` |
 | `voice_audio`: WAV (raw test mode) | `POST /voice-check` (field `audio`) |
 | `image`: JPEG, with `kind` = `face` (default) or `document`, plus `sharpness`, `brightness` | `POST /face-check` (field `image`) or `POST /document-check` (field `document`) |
-| `id_document`: JPEG, sent together with `image` | also `POST /face-to-id-sync` (fields `live_image`, `id_document`) |
+| `id_document`: JPEG of the ID card, sent together with `image` | `POST /document-check` (field `document`) and `POST /face-to-id-sync` (fields `live_image`, `id_document`). In person needs both scores, or the verdict can't be Trusted. If `image` is also `kind=document`, the ID card is the one document-checked |
 
 Then `POST /risk-score` with the scores that came back (missing or null ones left out) and the session's `scenario`, `caller_number` and `caller_link`.
 
@@ -121,7 +121,9 @@ How the verdict event is built:
 - If `voice_features` and `voice_audio` both arrive, the `voice_features` score wins.
 - If no score came back at all (for example, no speech) and no session has been started, the verdict is `INSUFFICIENT_EVIDENCE` without calling `/risk-score`.
 
-**Server unreachable:** each call is retried twice (after 1 s, then 2 s), with a 3 s connect timeout. The glasses wait 20 s for an answer (`firmware/src/gateway.cpp`), so a cycle never takes longer than 17 s: if the server checks haven't finished by then, the server is treated as unreachable. If the server is still down and `voice_features` carried a `device_liveness_score`, the gateway emits an offline verdict from that score alone (`offline: true`, voice `source: glasses`). It uses the server's own thresholds for one voice score (`events.offline_verdict`) and ignores the scenario's other required checks. Without a device score, the glasses get `503` and no verdict is emitted.
+**Slow checks:** the glasses wait 20 s for an answer (`firmware/src/gateway.cpp`), so a cycle never takes longer than 17 s. The server checks get 14 s of that; any check still running then is left out as "not checked", and the verdict is built from the ones that finished (3 s are kept for `/risk-score`). A slow check does not mark the server unreachable. Only if *no* check came back in time, or `/risk-score` itself doesn't answer, does the cycle fall back to the offline verdict below.
+
+**Server unreachable:** each call is retried twice (after 1 s, then 2 s), with a 3 s connect timeout. If it is still down and `voice_features` carried a `device_liveness_score`, the gateway emits an offline verdict from that score alone (`offline: true`, voice `source: glasses`). It uses the server's own thresholds for one voice score (`events.offline_verdict`) and ignores the scenario's other required checks. Without a device score, the glasses get `503` and no verdict is emitted.
 
 **Server error** (for example, a wrong API key): the glasses get `502` with the server's message. This is not treated as offline.
 

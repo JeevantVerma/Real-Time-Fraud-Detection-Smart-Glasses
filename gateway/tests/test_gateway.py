@@ -112,12 +112,16 @@ class CycleTests(unittest.TestCase):
             self.assertEqual(r.json()["risk_level"], "FRAUD")
             self.assertIn("recommended_action", r.json())
 
-            self.assertCountEqual(stub.paths(), ["/voice-features", "/face-check", "/face-to-id-sync", "/risk-score"])
+            self.assertCountEqual(stub.paths(), ["/voice-features", "/face-check", "/document-check",
+                                                 "/face-to-id-sync", "/risk-score"])
             for req in stub.requests:
                 self.assertEqual(req.headers.get("x-api-key"), "srv-key")
+            doc_req = next(r for r in stub.requests if r.url.path == "/document-check")
+            self.assertIn(b'filename="document.jpg"', doc_req.content)
+            self.assertIn(b"\r\n\r\nid\r\n", doc_req.content)  # the ID card's bytes, not the face frame
             self.assertEqual(stub.last_risk, {
-                "voice_liveness_score": 0.82, "face_liveness_score": 0.4, "face_id_match_score": 0.2,
-                "scenario": "video_call", "caller_number": "+91 98765 43210"})
+                "voice_liveness_score": 0.82, "face_liveness_score": 0.4, "doc_authenticity_score": 0.9,
+                "face_id_match_score": 0.2, "scenario": "video_call", "caller_number": "+91 98765 43210"})
 
             event = c.get("/app/history").json()["verdicts"][0]
             self.assertEqual(event["risk_score"], 0.61)
@@ -127,7 +131,7 @@ class CycleTests(unittest.TestCase):
                                                          "source": "glasses"})
             self.assertEqual(event["modules"]["face"]["status"], "suspicious")
             self.assertEqual(event["modules"]["face_id"]["status"], "fake")
-            self.assertFalse(event["modules"]["document"]["checked"])
+            self.assertEqual(event["modules"]["document"]["status"], "genuine")
             self.assertNotIn("caller_number", json.dumps(event))
 
     def test_document_and_raw_audio(self):
@@ -221,11 +225,37 @@ class OfflineTests(unittest.TestCase):
         app = create_app(settings, transport=httpx.MockTransport(hang), retry_delays=(0, 0),
                          poll_server=False, cycle_budget=0.3)
         with TestClient(app) as c:
+            app.state.gateway.server_reachable = True
             start = _time.monotonic()
             r = c.post("/edge/cycle", headers=EDGE, files=cycle_parts())
             self.assertLess(_time.monotonic() - start, 2.0)
             self.assertEqual(r.status_code, 200, r.text)
-            self.assertTrue(r.json()["offline"])
+            self.assertTrue(r.json()["offline"])  # nothing came back at all: fall back to the glasses
+            # Slow is not unreachable: the status flag is left to the health poll.
+            self.assertTrue(c.get("/app/status").json()["server_reachable"])
+
+    def test_slow_check_is_left_out_not_offline(self):
+        import asyncio
+        stub = StubServer()
+
+        async def face_hangs(request):
+            if request.url.path == "/face-check":
+                await asyncio.sleep(5)
+            return stub(request)
+
+        settings = Settings(server_url="http://server", device_token=TOKEN)
+        app = create_app(settings, transport=httpx.MockTransport(face_hangs), retry_delays=(0, 0),
+                         poll_server=False, cycle_budget=0.4)
+        with TestClient(app) as c:
+            app.state.gateway.server_reachable = True
+            r = c.post("/edge/cycle", headers=EDGE, files=cycle_parts(image=b"jpeg"))
+            self.assertEqual(r.status_code, 200, r.text)
+            self.assertFalse(r.json()["offline"])  # the server's verdict, from the checks that finished
+            self.assertEqual(stub.last_risk, {"voice_liveness_score": 0.82})
+            event = c.get("/app/history").json()["verdicts"][0]
+            self.assertFalse(event["modules"]["face"]["checked"])
+            self.assertTrue(event["modules"]["voice"]["checked"])
+            self.assertTrue(c.get("/app/status").json()["server_reachable"])
 
     def test_offline_verdict_mirrors_fusion(self):
         cases = {0.95: "TRUSTED", 0.79: "TRUSTED", 0.77: "NEEDS_SECONDARY_VERIFICATION",
