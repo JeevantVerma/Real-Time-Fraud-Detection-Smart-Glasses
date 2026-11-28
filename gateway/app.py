@@ -41,6 +41,7 @@ MAX_CYCLE_BYTES = 8 * 1024 * 1024  # one cycle: a few-second WAV plus two VGA JP
 # The glasses wait 20 s for an answer (firmware/src/gateway.cpp). Whatever the server
 # does, answer within this budget, falling back to the offline verdict if needed.
 CYCLE_BUDGET_SECONDS = 17.0
+RISK_SCORE_RESERVE_SECONDS = 3.0  # of that budget, kept back for the /risk-score call
 
 # Starlette spools an uploaded file to a temporary file on disk once it passes
 # spool_max_size (1 MB by default). Raise it above the largest request accepted,
@@ -231,20 +232,38 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
             calls["voice_features"] = server.voice_features(features.model_dump(exclude_none=True))
         if wav:
             calls["voice_check"] = server.voice_check(wav)
-        if jpeg:
-            calls["face" if kind == "face" else "document"] = (
-                server.face_check(jpeg) if kind == "face" else server.document_check(jpeg))
+        if jpeg and kind == "face":
+            calls["face"] = server.face_check(jpeg)
+        # The ID card is a document too: in person needs both its document check and the
+        # face match, or the verdict can never be Trusted. It wins over a kind=document image.
+        if id_jpeg:
+            calls["document"] = server.document_check(id_jpeg)
+        elif jpeg and kind == "document":
+            calls["document"] = server.document_check(jpeg)
         if jpeg and id_jpeg:
             calls["face_id"] = server.face_to_id(jpeg, id_jpeg)
 
-        try:
-            gathered = await asyncio.wait_for(asyncio.gather(*calls.values(), return_exceptions=True),
-                                              timeout=cycle_budget)
-            results = dict(zip(calls, gathered))
-        except asyncio.TimeoutError:
-            log.warning("server checks took longer than %.0f s; treating the server as unreachable", cycle_budget)
-            results = {name: ServerUnreachable("cycle budget exceeded") for name in calls}
+        # Checks that finish within the budget count; the rest are left out as "not
+        # checked". A slow check is not an unreachable server: only connection failures
+        # (after retries) are. Time is kept back for /risk-score.
+        checks_budget = cycle_budget - min(RISK_SCORE_RESERVE_SECONDS, cycle_budget / 4)
+        tasks = {name: asyncio.ensure_future(coro) for name, coro in calls.items()}
+        results, timed_out = {}, []
+        if tasks:
+            done, pending = await asyncio.wait(tasks.values(), timeout=checks_budget)
+            for task in pending:
+                task.cancel()
+            for name, task in tasks.items():
+                if task in done:
+                    results[name] = task.exception() or task.result()
+                else:
+                    timed_out.append(name)
+            if timed_out:
+                log.warning("not finished within %.0f s, left out as not checked: %s",
+                            checks_budget, ", ".join(timed_out))
         unreachable = any(isinstance(r, ServerUnreachable) for r in results.values())
+        # Nothing at all came back in time: no evidence from the server this cycle.
+        no_answer = bool(tasks) and not results
         for name, r in results.items():
             if isinstance(r, ServerError):
                 log.warning("server rejected %s: %s", name, r)
@@ -265,7 +284,8 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
 
         session = state.session
         event = None
-        if not unreachable:
+        too_slow = no_answer
+        if not unreachable and not no_answer:
             payload = {
                 "voice_liveness_score": scores.get("voice"),
                 "face_liveness_score": scores.get("face"),
@@ -285,20 +305,24 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
                     remaining = max(deadline - loop.time(), 0.5)
                     resp = await asyncio.wait_for(server.risk_score(payload), timeout=remaining)
                     event = events.from_risk_score(resp, events.build_modules(scores, sources), session)
-                except (ServerUnreachable, asyncio.TimeoutError):
+                except ServerUnreachable:
                     unreachable = True
+                except asyncio.TimeoutError:
+                    log.warning("/risk-score did not answer within the cycle budget")
+                    too_slow = True
                 except ServerError as exc:
                     log.warning("server rejected /risk-score: %s", exc)
                     return JSONResponse(status_code=502, content={"detail": f"Analysis server error: {exc}"})
 
-        if unreachable:
-            if state.server_reachable:
+        if unreachable or too_slow:
+            if unreachable and state.server_reachable:
                 state.server_reachable = False
                 await state.push_status_if_changed()
             device_score = features.device_liveness_score if features else None
             if device_score is None:
+                reason = "unreachable" if unreachable else "too slow to answer"
                 return JSONResponse(status_code=503, content={
-                    "detail": "Analysis server unreachable and no device_liveness_score to fall back on"})
+                    "detail": f"Analysis server {reason} and no device_liveness_score to fall back on"})
             event = events.offline_event(device_score, session)
         elif not state.server_reachable:
             state.server_reachable = True
