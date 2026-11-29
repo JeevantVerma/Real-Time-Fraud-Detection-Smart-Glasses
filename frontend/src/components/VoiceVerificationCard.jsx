@@ -1,20 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import MetricRow from "./MetricRow.jsx";
-import StatusPill from "./StatusPill.jsx";
-import { uploadVoice } from "../services/api.js";
+import { AudioLines, Mic } from "lucide-react";
+import { Button, Card, Details, Notice, Score } from "./ui.jsx";
+import { describeError, uploadVoice } from "../services/api.js";
+import { humanize, pct, scoreTone } from "../lib/verdicts.js";
 
-// Graded, honest labels — a score just under the genuine threshold gets a
-// distinct "borderline" treatment rather than the same alarm styling as a
-// confidently spoofed score. See utils/anti_spoofing.py for what each band
-// actually measures; these are not confirmed attack-type forensics.
-const statusStyles = {
-  LIKELY_GENUINE: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-  BORDERLINE_CLOSE_TO_GENUINE: "bg-sky-500/20 text-sky-300 border-sky-500/40",
-  ATYPICAL_SPECTRAL_PROFILE: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  STRONG_SPOOFING_INDICATORS: "bg-rose-500/20 text-rose-300 border-rose-500/40",
-  ANALYSIS_ERROR: "bg-slate-500/20 text-slate-300 border-slate-500/40",
-};
-
+// Graded, honest labels from the backend: a score just under the genuine line is
+// "borderline", not an attack, and no band claims a confirmed attack type.
 const RECORD_SECONDS = 5;
 
 const encodeWav = (samples, sampleRate) => {
@@ -84,6 +75,7 @@ const VoiceVerificationCard = ({ onComplete, onScore }) => {
     setError("");
     setResult(null);
     setAudioFile(null);
+    onScore?.(null);
     onComplete?.(false);
 
     try {
@@ -102,7 +94,7 @@ const VoiceVerificationCard = ({ onComplete, onScore }) => {
 
         try {
           if (!chunksRef.current.length) {
-            setError("No audio captured from microphone.");
+            setError("No audio came from the microphone");
             return;
           }
 
@@ -127,8 +119,8 @@ const VoiceVerificationCard = ({ onComplete, onScore }) => {
             type: "audio/wav",
           });
           setAudioFile(file);
-        } catch (err) {
-          setError("Could not process audio stream.");
+        } catch {
+          setError("Couldn't read the recording. Try again");
         } finally {
           setRecording(false);
           setTimeLeft(RECORD_SECONDS);
@@ -139,16 +131,13 @@ const VoiceVerificationCard = ({ onComplete, onScore }) => {
       setRecording(true);
       setTimeLeft(RECORD_SECONDS);
       mediaRecorder.start(250);
-    } catch (err) {
-      setError("Microphone access denied or unavailable.");
+    } catch {
+      setError("Microphone access was denied or no microphone was found");
     }
   };
 
   const analyzeVoice = async () => {
-    if (!audioFile) {
-      setError("Record an audio stream first.");
-      return;
-    }
+    if (!audioFile) return;
 
     setError("");
     setLoading(true);
@@ -156,97 +145,59 @@ const VoiceVerificationCard = ({ onComplete, onScore }) => {
     try {
       const data = await uploadVoice(audioFile);
       setResult(data);
-      if (typeof data.voice_liveness_score === "number") {
-        onScore?.(data.voice_liveness_score);
-      }
+      onScore?.(typeof data.voice_liveness_score === "number" ? data.voice_liveness_score : null);
       onComplete?.(true);
     } catch (err) {
-      setError("Voice anti-spoofing scan failed.");
+      setError(describeError(err));
       onComplete?.(false);
     } finally {
       setLoading(false);
     }
   };
 
+  const score = result?.voice_liveness_score;
+  const details = result?.details
+    ? [
+        ["HF ratio", result.details.high_frequency_ratio],
+        ["Centroid std", result.details.spectral_centroid_std],
+        ["Energy var", result.details.energy_variance],
+        ["Model score", result.details.model_score],
+      ]
+    : [];
+
   return (
-    <section className="glass-panel rounded-3xl p-5 border border-purple-500/20 bg-slate-900/60 backdrop-blur-md shadow-lg">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-[0.35em] text-purple-400">
-            Acoustic Anti-Spoofing
-          </p>
-          <h3 className="text-lg font-display font-semibold text-white">
-            AI Voice Clone & Replay Detection
-          </h3>
-        </div>
-        {result && (
-          <StatusPill
-            label={result.spoof_type?.replace(/_/g, " ")}
-            className={statusStyles[result.spoof_type] || "bg-purple-500/20 text-purple-200"}
-          />
-        )}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button
-          onClick={startRecording}
-          disabled={recording}
-          className="rounded-full border border-purple-400/40 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-purple-100 transition hover:bg-purple-500/10 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {recording ? `Listening ${timeLeft}s` : "Record Mic Sample"}
-        </button>
-        <button
-          onClick={analyzeVoice}
-          disabled={loading || recording || !audioFile}
-          className="rounded-full bg-purple-500/20 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-purple-100 transition hover:bg-purple-500/30 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {loading ? "Analyzing Spectrum..." : "Analyze Audio Liveness"}
-        </button>
-      </div>
-
-      <div className="mt-5 space-y-3">
-        <MetricRow
-          label="Audio Liveness Score"
-          value={
-            result
-              ? `${(result.voice_liveness_score * 100).toFixed(1)}%`
-              : loading
-              ? "Calculating HF Ratio..."
-              : audioFile
-              ? "Audio Captured"
-              : "Awaiting Input"
-          }
-          emphasize
-          loading={loading}
-        />
-        <MetricRow
-          label="Voice Classification"
-          value={
-            result
-              ? result.spoof_type?.replace(/_/g, " ")
-              : loading
-              ? "Scanning F0 Jitter"
-              : "--"
-          }
-          loading={loading}
-        />
-        {result?.spoof_type_description && (
-          <p className="text-xs text-purple-200/70 italic px-1">{result.spoof_type_description}</p>
-        )}
-        {result?.details && (
-          <div className="rounded-xl bg-slate-950/60 p-3 text-xs font-mono text-slate-400 grid grid-cols-2 gap-2 border border-slate-800">
-            <div>HF Ratio: <span className="text-purple-300">{result.details.high_frequency_ratio}</span></div>
-            <div>Centroid Std: <span className="text-purple-300">{result.details.spectral_centroid_std}</span></div>
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <p className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-          {error}
-        </p>
+    <Card title="Voice liveness" meta="AI voice clone or replayed recording, from a 5 s sample">
+      <Score
+        value={result ? pct(score, 1) : null}
+        tone={scoreTone(score)}
+        status={result && humanize(result.spoof_type)}
+        placeholder={
+          recording
+            ? `Recording, ${timeLeft} s left`
+            : loading
+            ? "Checking the sample"
+            : audioFile
+            ? "Sample ready to check"
+            : "Record a sample first"
+        }
+      />
+      {result?.spoof_type_description && (
+        <p className="mt-3 text-[13px] leading-5 text-fg2">{result.spoof_type_description}</p>
       )}
-    </section>
+      {details.length > 0 && <Details items={details} />}
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button onClick={startRecording} disabled={recording}>
+          <Mic size={16} strokeWidth={1.5} />
+          {recording ? `Recording ${timeLeft} s` : "Record sample"}
+        </Button>
+        <Button variant="primary" onClick={analyzeVoice} disabled={loading || recording || !audioFile}>
+          <AudioLines size={16} strokeWidth={1.5} />
+          {loading ? "Checking" : "Check voice"}
+        </Button>
+      </div>
+      {error && <Notice tone="error" className="mt-3">{error}</Notice>}
+    </Card>
   );
 };
 

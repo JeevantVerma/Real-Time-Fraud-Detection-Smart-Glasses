@@ -1,23 +1,31 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       fontFamily: {
-        display: ["\"Space Grotesk\"", "ui-sans-serif", "system-ui"],
-        mono: ["\"JetBrains Mono\"", "ui-monospace", "SFMono-Regular"],
+        sans: ['"IBM Plex Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
-        ink: "#0b0f1a",
-        inkSoft: "#11182a",
+        // Graphite ramp: surfaces stay grey, verdict colours carry the meaning.
+        sunk: "#0f0f10",
+        page: "#141415",
+        card: "#19191b",
+        raised: "#232325",
+        line: "rgba(237, 237, 237, 0.08)",
+        fg: "#ededed",
+        fg2: "#a1a1a6",
+        fg3: "#85858b",
+        // Steel blue: selection, focus and the one action that matters.
+        accent: { DEFAULT: "#7ea6f0", ink: "#0f1a2e" },
+        trusted: "#4cc38a",
+        caution: "#e2a336",
+        highrisk: "#e5484d",
       },
-      boxShadow: {
-        glow: "0 0 30px rgba(56, 189, 248, 0.25)",
-      },
+      borderColor: { DEFAULT: "rgba(237, 237, 237, 0.08)" },
+      transitionTimingFunction: { out: "cubic-bezier(0.22, 1, 0.36, 1)" },
     },
   },
   plugins: [],
-}
+};

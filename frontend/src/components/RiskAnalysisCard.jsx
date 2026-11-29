@@ -1,206 +1,164 @@
 import { useState } from "react";
-import MetricRow from "./MetricRow.jsx";
-import StatusPill from "./StatusPill.jsx";
-import { fetchRiskScore } from "../services/api.js";
+import { GitMerge } from "lucide-react";
+import { Button, Card, Notice, Row } from "./ui.jsx";
+import { describeError, fetchRiskScore } from "../services/api.js";
+import { MODALITIES, SCENARIOS, humanize, pct, scoreTone, verdictMeta } from "../lib/verdicts.js";
 
-const statusStyles = {
-  SAFE: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-  SUSPICIOUS: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  FRAUD: "bg-rose-500/20 text-rose-300 border-rose-500/40",
-};
-
-const formatModalityScore = (value) =>
-  value === null || value === undefined ? "Not checked" : `${(value * 100).toFixed(0)}%`;
-
-const playBoneConductionAlert = (toneType) => {
+// A short tone on this computer, standing in for the wearer's alert.
+const playAlertTone = (tone) => {
   try {
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    if (toneType === "CRITICAL_ALARM" || toneType === "FRAUD") {
-      // High pitch double alarm beep for fraud alert
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.4);
-    } else if (toneType === "WARNING_CHIME" || toneType === "SUSPICIOUS") {
-      // Medium pitch warning chime
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.3);
-    } else {
-      // Soft confirmation beep for genuine human
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.15);
-    }
+    gain.connect(ctx.destination);
+    const [type, freq, vol, secs] =
+      tone === "CRITICAL_ALARM" ? ["sawtooth", 880, 0.3, 0.4]
+      : tone === "WARNING_CHIME" ? ["triangle", 587.33, 0.2, 0.3]
+      : ["sine", 440, 0.15, 0.15];
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    osc.start();
+    osc.stop(ctx.currentTime + secs);
   } catch (err) {
-    console.error("Audio feedback failed:", err);
+    console.error("Alert tone failed:", err);
   }
 };
 
-const RiskAnalysisCard = ({
-  faceLivenessScore,
-  voiceLivenessScore,
-  docAuthenticityScore,
-  faceIdMatchScore,
-}) => {
+const SCENARIO_OPTIONS = [["", "Not set"], ...Object.entries(SCENARIOS)];
+
+const RiskAnalysisCard = ({ faceLivenessScore, voiceLivenessScore, docAuthenticityScore, faceIdMatchScore }) => {
+  const [scenario, setScenario] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [fusedInputs, setFusedInputs] = useState(null);
 
-  const canCalculate = faceLivenessScore !== null || voiceLivenessScore !== null;
+  const inputs = {
+    voice_liveness: voiceLivenessScore,
+    face_liveness: faceLivenessScore,
+    face_id_match: faceIdMatchScore,
+    doc_authenticity: docAuthenticityScore,
+  };
+  const anyScore = Object.values(inputs).some((v) => v !== null && v !== undefined);
+  const canFuse = anyScore || Boolean(scenario);
+  const key = JSON.stringify({ inputs, scenario });
 
-  // True once any modality score changes after a fusion was already computed —
-  // the displayed verdict no longer reflects everything that's now been checked.
-  const isStale =
-    result !== null &&
-    fusedInputs !== null &&
-    (fusedInputs.faceLivenessScore !== faceLivenessScore ||
-      fusedInputs.voiceLivenessScore !== voiceLivenessScore ||
-      fusedInputs.docAuthenticityScore !== docAuthenticityScore ||
-      fusedInputs.faceIdMatchScore !== faceIdMatchScore);
+  // The verdict no longer reflects what's on screen once a score or the scenario changes.
+  const isStale = result !== null && fusedInputs !== null && fusedInputs !== key;
 
-  const handleAnalyze = async () => {
-    if (!canCalculate) {
-      setError("Run at least facial liveness or voice anti-spoofing scan first.");
-      return;
-    }
-
+  const handleFuse = async () => {
     setError("");
     setLoading(true);
-
     try {
-      // Only send scores for checks that actually ran — an omitted field tells
-      // the backend "not evaluated," which is not the same as "genuine."
-      const payload = {
-        ...(faceLivenessScore !== null && { face_liveness_score: faceLivenessScore }),
-        ...(voiceLivenessScore !== null && { voice_liveness_score: voiceLivenessScore }),
-        ...(docAuthenticityScore !== null && { doc_authenticity_score: docAuthenticityScore }),
-        ...(faceIdMatchScore !== null && { face_id_match_score: faceIdMatchScore }),
-      };
-
+      // Only checks that ran are sent: a missing score means "not checked", not "genuine".
+      const payload = Object.fromEntries(
+        Object.entries(inputs)
+          .filter(([, v]) => v !== null && v !== undefined)
+          .map(([k, v]) => [`${k}_score`, v]),
+      );
+      if (scenario) payload.scenario = scenario;
       const data = await fetchRiskScore(payload);
       setResult(data);
-      setFusedInputs({
-        faceLivenessScore,
-        voiceLivenessScore,
-        docAuthenticityScore,
-        faceIdMatchScore,
-      });
-
-      // Trigger discreet bone conduction feedback audio playback
-      playBoneConductionAlert(data.audio_alert_tone || data.risk_level);
+      setFusedInputs(key);
+      playAlertTone(data.audio_alert_tone);
     } catch (err) {
-      setError("Decision fusion engine failed.");
+      setError(describeError(err));
     } finally {
       setLoading(false);
     }
   };
 
+  const meta = verdictMeta(result?.verdict);
+  const missing = result?.missing_checks || [];
+  const threats = result?.threat_intel?.matches || [];
+
   return (
-    <section className="glass-panel rounded-3xl p-5 border border-cyan-500/30 bg-slate-900/80 backdrop-blur-md shadow-2xl">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-[0.35em] text-cyan-400">
-            Multi-Modal Fusion Engine
-          </p>
-          <h3 className="text-lg font-display font-semibold text-white">
-            Unified Fraud Risk Index
-          </h3>
+    <Card title="Fused verdict" meta="Combines the checks that ran. Checks that didn't run are left out, not counted as genuine">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-[13px] leading-5 text-fg2">Scenario</span>
+        <div className="inline-flex rounded-lg border bg-sunk p-0.5" role="radiogroup" aria-label="Scenario">
+          {SCENARIO_OPTIONS.map(([value, label]) => (
+            <button
+              key={value || "none"}
+              type="button"
+              role="radio"
+              aria-checked={scenario === value}
+              onClick={() => setScenario(value)}
+              className={`h-8 rounded-md px-3 text-[13px] transition-colors duration-150 ease-out ${
+                scenario === value ? "bg-raised text-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-fg3 hover:text-fg2"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-        <button
-          onClick={handleAnalyze}
-          disabled={!canCalculate || loading}
-          className={`rounded-full border px-5 py-2 text-xs font-semibold uppercase tracking-[0.25em] transition disabled:cursor-not-allowed disabled:opacity-50 shadow-lg ${
-            isStale
-              ? "bg-gradient-to-r from-amber-500/30 to-orange-500/30 border-amber-400/50 text-amber-100 hover:from-amber-500/50 hover:to-orange-500/50"
-              : "bg-gradient-to-r from-cyan-500/30 to-blue-500/30 border-cyan-400/50 text-cyan-100 hover:from-cyan-500/50 hover:to-blue-500/50"
-          }`}
-        >
-          {loading ? "Fusing Signals..." : isStale ? "Re-Fuse Decision" : "Fuse Decision"}
-        </button>
-        {result && (
-          <StatusPill
-            label={result.risk_level}
-            className={statusStyles[result.risk_level] || "bg-slate-500/20 text-slate-300"}
-          />
-        )}
+      </div>
+
+      <div className="mt-3 divide-y border-y">
+        {Object.entries(MODALITIES).map(([k, label]) => (
+          <Row key={k} label={label} tone={scoreTone(inputs[k])}>
+            {inputs[k] === null || inputs[k] === undefined ? "Not checked" : pct(inputs[k], 1)}
+          </Row>
+        ))}
+      </div>
+
+      <div className="mt-4 flex items-center gap-3">
+        <Button variant="primary" onClick={handleFuse} disabled={!canFuse || loading}>
+          <GitMerge size={16} strokeWidth={1.5} />
+          {loading ? "Fusing" : isStale ? "Fuse again" : "Fuse verdict"}
+        </Button>
+        {!canFuse && <span className="text-[13px] leading-5 text-fg3">Run a check or set the scenario first</span>}
       </div>
 
       {isStale && (
-        <p className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-          A scan result changed after this verdict was fused — the numbers below no longer reflect everything that's been checked. Re-Fuse to update.
-        </p>
+        <Notice tone="warn" className="mt-3">
+          A score or the scenario changed after this verdict. Fuse again to include it
+        </Notice>
       )}
+      {error && <Notice tone="error" className="mt-3">{error}</Notice>}
 
-      <div className="mt-5 space-y-3">
-        <MetricRow
-          label="Fraud Risk Score"
-          value={
-            result
-              ? `${(result.fraud_risk_score * 100).toFixed(1)}%`
-              : loading
-              ? "Computing Multi-Modal Risk..."
-              : canCalculate
-              ? "Ready for Fusion"
-              : "Awaiting Scans"
-          }
-          emphasize
-          loading={loading}
-        />
-        <MetricRow
-          label="Actionable Recommendation"
-          value={
-            result
-              ? result.recommendation
-              : loading
-              ? "Evaluating Threat Matrix"
-              : "--"
-          }
-          loading={loading}
-        />
-        <MetricRow
-          label="Bone Conduction Alert Signal"
-          value={
-            result
-              ? `${result.audio_alert_tone} (DISCREET TONE TRANSMITTED)`
-              : loading
-              ? "Synthesizing Alert..."
-              : "--"
-          }
-          loading={loading}
-        />
-      </div>
+      {result && (
+        <div
+          className={`enter mt-4 rounded-xl border p-4 ${isStale ? "opacity-60" : ""}`}
+          style={{ backgroundColor: `${meta.hex}14`, borderColor: `${meta.hex}40` }}
+        >
+          <div className="flex items-center gap-3">
+            <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: meta.hex }} />
+            <p className="text-[22px] font-medium leading-7" style={{ color: meta.hex }}>
+              {meta.label}
+            </p>
+          </div>
+          <p className="mt-2 text-[15px] leading-[22px] text-fg">{result.recommended_action}</p>
 
-      {result?.modalities && (
-        <div className="mt-4 rounded-xl bg-slate-950/70 p-3 text-xs font-mono text-slate-300 border border-slate-800 space-y-1">
-          <div className="text-slate-400 uppercase text-[10px] tracking-wider mb-1">Modality Confidence Scores:</div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>Voice Liveness: <span className="text-purple-300">{formatModalityScore(result.modalities.voice_liveness)}</span></div>
-            <div>Face Liveness: <span className="text-cyan-300">{formatModalityScore(result.modalities.face_liveness)}</span></div>
-            <div>Face-ID Sync: <span className="text-indigo-300">{formatModalityScore(result.modalities.face_id_match)}</span></div>
-            <div>Doc Authenticity: <span className="text-emerald-300">{formatModalityScore(result.modalities.doc_authenticity)}</span></div>
+          <div className="mt-3 border-t" style={{ borderColor: `${meta.hex}26` }}>
+            <Row label="Fraud risk">{pct(result.fraud_risk_score, 1)}</Row>
+            <Row label="Risk level" tone="text-fg2">
+              {result.risk_level ? humanize(result.risk_level) : "—"}
+              {result.escalated ? " · escalated" : ""}
+              {result.borderline ? " · borderline" : ""}
+            </Row>
+            <Row label="Scenario" tone="text-fg2" mono={false}>
+              {SCENARIOS[result.scenario] || "Not set"}
+            </Row>
+            {missing.length > 0 && (
+              <Row label="Not checked" tone="text-caution" mono={false}>
+                {missing.map((m) => MODALITIES[m] || m).join(", ")}
+              </Row>
+            )}
+            {threats.length > 0 && (
+              <Row label="Known-bad indicator" tone="text-highrisk">
+                {threats.map((t) => t.id).join(", ")}
+              </Row>
+            )}
+            <Row label="Alert tone" tone="text-fg3">
+              {result.audio_alert_tone ? humanize(result.audio_alert_tone) : "None"}
+            </Row>
           </div>
         </div>
       )}
-
-      {error && (
-        <p className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-          {error}
-        </p>
-      )}
-    </section>
+    </Card>
   );
 };
 
