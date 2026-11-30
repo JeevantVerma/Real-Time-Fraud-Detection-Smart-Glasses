@@ -165,6 +165,82 @@ static void gatewayCycle(const int16_t *samples, size_t count) {
 }
 #endif
 
+#ifdef HW_TEST
+// One-off end-to-end test of the assembled glasses (env glasses_hwtest): one 60 s
+// recording -> /voice-check, then 6 photos 10 s apart -> /face-check, then one
+// /risk-score verdict on the LED. Runs once, then idles. Times every step, so the
+// serial log doubles as a first latency measurement on the real hardware.
+#define HW_TEST_VOICE_SECONDS 10
+#define HW_TEST_PHOTOS 0
+#define HW_TEST_PHOTO_PERIOD_MS 10000
+static bool hwTestDone = false;
+
+static void hardwareTest() {
+  Serial.println("\n[hwtest] ===== hardware test: 60 s voice + 6 photos =====");
+  const unsigned long camWaitStart = millis();
+  while (!camReady && millis() - camWaitStart < 15000) delay(100);
+  Serial.printf("[hwtest] camera %s\n", camReady ? "ready" : "NOT ready (photos will be skipped)");
+  Serial.printf("[hwtest] Wi-Fi RSSI now: %d dBm\n", WiFi.RSSI());
+
+  // ---- voice ----
+  blinkLed(3, 150, 150);  // three quick blinks = start talking
+  Serial.printf("[hwtest] RECORDING %d s — speak now\n", HW_TEST_VOICE_SECONDS);
+  unsigned long t0 = millis();
+  size_t n = 0;
+  int16_t *samples = recordSeconds(HW_TEST_VOICE_SECONDS, &n);
+  Serial.printf("[hwtest] recorded %u samples in %lu ms\n", (unsigned)n, millis() - t0);
+  RiskInputs inputs;
+  if (samples && n) {
+    t0 = millis();
+    VoiceCheckResult v = postVoiceCheck(samples, n, SAMPLE_RATE);
+    Serial.printf("[hwtest] /voice-check: %s in %lu ms", v.ok ? "ok" : "FAILED", millis() - t0);
+    if (v.ok) {
+      Serial.printf(", voice_liveness_score=%.2f\n", v.voiceLivenessScore);
+      inputs.voiceLivenessScore = v.voiceLivenessScore;
+    } else {
+      Serial.println(" (no score: upload failed or no speech detected)");
+    }
+  }
+  if (samples) free(samples);
+
+  // ---- photos ----
+  for (int i = 0; i < HW_TEST_PHOTOS && camReady; i++) {
+    const unsigned long shot = millis();
+    blinkLed(1, 100, 0);  // one short blink = photo now
+    const uint8_t *jpg = nullptr;
+    size_t len = 0;
+    if (captureJpeg(&jpg, &len)) {
+      t0 = millis();
+      ImageCheckResult r = postImageCheck("/face-check", "image", "face_liveness_score", jpg, len);
+      Serial.printf("[hwtest] photo %d/%d: %u bytes, /face-check %s in %lu ms", i + 1, HW_TEST_PHOTOS,
+                    (unsigned)len, r.ok ? "ok" : "no score (no face found, or upload failed)", millis() - t0);
+      if (r.ok) {
+        Serial.printf(", face_liveness_score=%.2f", r.score);
+        inputs.faceLivenessScore = r.score;  // last face score goes into the verdict
+      }
+      Serial.println();
+      releaseFrame();
+    } else {
+      Serial.printf("[hwtest] photo %d/%d: capture FAILED\n", i + 1, HW_TEST_PHOTOS);
+    }
+    const unsigned long spent = millis() - shot;
+    if (i < HW_TEST_PHOTOS - 1 && spent < HW_TEST_PHOTO_PERIOD_MS) delay(HW_TEST_PHOTO_PERIOD_MS - spent);
+  }
+
+  // ---- verdict ----
+  t0 = millis();
+  RiskScoreResult risk = postRiskScore(inputs);
+  if (risk.ok) {
+    Serial.printf("[hwtest] /risk-score in %lu ms: fraud_risk_score=%.2f risk_level=%s\n", millis() - t0,
+                  risk.fraudRiskScore, risk.riskLevel);
+    showVerdict(risk.riskLevel);
+  } else {
+    Serial.println("[hwtest] /risk-score FAILED");
+  }
+  Serial.println("[hwtest] ===== done — press RESET to run again =====");
+}
+#endif
+
 static bool micReady = false;
 
 void setup() {
@@ -232,6 +308,15 @@ void loop() {
     delay(LOOP_INTERVAL_MS);
     return;
   }
+
+#ifdef HW_TEST
+  if (!hwTestDone) {
+    hardwareTest();
+    hwTestDone = true;
+  }
+  delay(1000);
+  return;
+#endif
 
   Serial.println("[loop] recording...");
   size_t sampleCount = 0;

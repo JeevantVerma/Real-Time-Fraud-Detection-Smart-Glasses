@@ -41,9 +41,13 @@ bool initMicrophone() {
 }
 
 int16_t *recordToBuffer(size_t *outSamples) {
+  return recordSeconds(RECORD_SECONDS, outSamples);
+}
+
+int16_t *recordSeconds(size_t seconds, size_t *outSamples) {
   *outSamples = 0;
 
-  const size_t numSamples = (size_t)SAMPLE_RATE * RECORD_SECONDS;
+  const size_t numSamples = (size_t)SAMPLE_RATE * seconds;
   const size_t bufBytes = numSamples * sizeof(int16_t);
 
   // PSRAM-preferring allocation — a 5s 16kHz mono buffer is ~160KB, which
@@ -73,5 +77,33 @@ int16_t *recordToBuffer(size_t *outSamples) {
   }
 
   *outSamples = totalRead / sizeof(int16_t);
+  conditionAudio(buf, *outSamples);
   return buf;
+}
+
+// Microphone front end, applied to every capture before it is used or sent.
+// Measured on the assembled glasses (30 Nov): the PDM mic's raw output carries a
+// DC offset and sub-100 Hz rumble that dominated the level, while the speech
+// itself sat around 0.003-0.01 of full scale — below the server's speech gate
+// (RMS 0.02), so genuine speech got no score. A one-pole DC/rumble blocker
+// (~76 Hz) plus a fixed gain fixes both; the voice model's three features are
+// level-invariant, so the gain only affects the speech gate, not the score.
+#ifndef MIC_GAIN
+#define MIC_GAIN 10.0f
+#endif
+void conditionAudio(int16_t *samples, size_t n) {
+  if (!samples || n == 0) return;
+  const float a = 0.97f;              // one-pole high-pass, ~76 Hz at 16 kHz
+  float px = samples[0], py = 0.0f;   // start at the first sample: no start-up spike
+  size_t clipped = 0;
+  for (size_t i = 0; i < n; i++) {
+    const float x = samples[i];
+    py = a * (py + x - px);
+    px = x;
+    float v = py * MIC_GAIN;
+    if (v > 32767.0f) { v = 32767.0f; clipped++; }
+    if (v < -32768.0f) { v = -32768.0f; clipped++; }
+    samples[i] = (int16_t)v;
+  }
+  if (clipped > n / 200) Serial.printf("[mic] %u samples clipped at gain %.0f — speaker too close/loud\n", (unsigned)clipped, (double)MIC_GAIN);
 }

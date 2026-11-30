@@ -16,6 +16,9 @@
 // ─── Audio ───────────────────────────────────────────────────────────────────
 #define SAMPLE_RATE        16000
 #define RECORD_SECONDS     5
+// Digital mic gain after the DC/rumble filter (microphone.cpp). 10 puts normal speech
+// near the glasses well above the server speech gate; lower it if the log reports clipping.
+#define MIC_GAIN           10.0f
 
 // ─── PDM Microphone Pins (XIAO ESP32-S3 Sense) ───────────────────────────────
 #define MIC_DATA_PIN       GPIO_NUM_41

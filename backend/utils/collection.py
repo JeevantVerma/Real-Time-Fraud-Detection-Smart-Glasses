@@ -7,7 +7,7 @@ batch, with every person recorded having consented. Everything lands under
 DEBUG_RECORDINGS_DIR, which is gitignored.
 
 - Voice: debug_recordings/<label>/, label = first line of debug_recordings/current_label.txt
-  (default "unlabeled" — voice has always been kept for listen-back).
+  (default "unlabeled" — voice has always been kept for listen-back; "off" turns it off).
 - Images: debug_recordings/images/<label>/, label = first line of
   debug_recordings/current_image_label.txt. **Off unless a label is set** — faces and
   ID cards are more sensitive than voice, so there is no default bucket.
@@ -32,7 +32,7 @@ def _label(kind: str) -> str:
     except OSError:
         label = ""
     if kind == "voice":
-        return label or "unlabeled"
+        return "" if label == "off" else (label or "unlabeled")
     return "" if label in ("", "unlabeled", "off") else label
 
 

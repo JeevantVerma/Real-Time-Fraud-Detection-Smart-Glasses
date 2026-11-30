@@ -2,7 +2,9 @@
 
 **Status: adopted 2026-11-19 as the capstone's problem statement — the single source of truth.** The research paper, the MeitY proposal, the patent (IDF-2) and the final report all build on this. If the framing changes, change it here first, then propagate.
 
-**Title:** AI-Driven Multimodal Cybersecurity and Risk Assessment Framework for Critical Information Infrastructure: Real-Time Detection of Authority-Impersonation Attacks on Personnel
+**Project title:** Real-Time Fraud Detection Smart Glasses (fixed — the registered capstone title).
+
+**Subtitle / framing:** An AI-Driven Multimodal Framework for Real-Time Detection of Authority-Impersonation Attacks on Critical-Infrastructure Personnel (adapted from the mentor's suggested title, AI-Driven Multimodal Cybersecurity and Risk Assessment Framework for Critical Information Infrastructure: Real-Time Detection of Authority-Impersonation Attacks on Personnel).
 
 ## Statement
 
