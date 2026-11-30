@@ -24,15 +24,15 @@ STEPS = [
     ("a", "Genuine video call", "bonafide_call", "face_call_real", 20,
      "Yuvansh outside the room, video-calling the laptop (call full screen, speaker ~70%).\n"
      "He talks naturally in English the whole time and moves a little every few cycles.\n"
-     "Board on its stand, ~50 cm from the screen."),
+     "Wearer sits ~50 cm from the screen wearing the glasses, looking at it. Lights on."),
     ("b", "Attack: deepfake video + AI voice", "attack_tts", "face_call_fake", 20,
      "Laptop: open deliverables/recording_kit/attack.html in Chrome, F11, click Start.\n"
-     "Same volume and board position as step A."),
+     "Same volume, same seat and distance as step A."),
     ("c", "Real faces on screen", None, "face_screen_real", 15,
-     "Laptop: deliverables/recording_kit/real.html, F11, Start. Same board position."),
+     "Laptop: deliverables/recording_kit/real.html, F11, Start. Same seat and distance."),
     ("d", "Live faces in person", None, "face_live", 20,
-     "Board off the stand. Each of you in turn faces it at arm's length (10 cycles each),\n"
-     "normal room light, small head turns."),
+     "One person wears the glasses; the other sits facing them ~1 m away (10 cycles, then swap).\n"
+     "Room lights fully on, small head turns."),
     ("e", "Photo attack", None, "face_photo", 10,
      "Show a portrait photo on a phone at full brightness, where the face was in step D."),
     ("f", "Mock IDs - genuine (HOLD BOOT)", None, "doc_real", 12,
@@ -84,7 +84,9 @@ def screen(active, state, message):
     for step in STEPS:
         done, target = progress(step)
         mark = "OK " if done >= target else (">> " if active is step else "   ")
-        print(f" {mark}[{step[0].upper()}] {step[1]:<36} {done:>3} / {target}")
+        v, im = count(step[2], False), count(step[3], True)
+        detail = f"   (voice {v}, photos {im})" if v is not None else f"   (photos {im})"
+        print(f" {mark}[{step[0].upper()}] {step[1]:<36} {done:>3} / {target}{detail}")
     print()
     if active:
         print(f"STEP {active[0].upper()}: {active[1]}  —  {state}\n")
@@ -101,13 +103,19 @@ def screen(active, state, message):
 def main():
     write_labels(None, None)
     clear_warmup()
-    active, state, message, warm_since = None, "", "", 0
+    active, state, message, warm_since, pause_deadline = None, "", "", 0, 0.0
     while True:
         if active and state.startswith("getting ready"):
             # drop the cycle that was already in flight when the step started
             if count(WARMUP, True) > warm_since:
                 write_labels(active[2], active[3])
                 state = "RECORDING (press S to pause)"
+        if active and state.startswith("pausing"):
+            # voice already off; stop for good once this cycle's photo has arrived (keeps pairs complete)
+            if count(active[3], True) >= count(active[2], False) or time.time() > pause_deadline:
+                write_labels(None, None)
+                message = "Paused — nothing is saved. Press the same letter to continue the step."
+                active = None
         if active and state.startswith("RECORDING"):
             done, target = progress(active)
             if done >= target:
@@ -121,9 +129,14 @@ def main():
             if msvcrt.kbhit():
                 key = msvcrt.getwch().lower()
                 if key in ("s", " "):
-                    write_labels(None, None)
-                    message = "Paused — nothing is saved. Press the same letter to continue the step."
-                    active = None
+                    if active and active[2] and state.startswith("RECORDING") \
+                            and count(active[2], False) > count(active[3], True):
+                        write_labels(None, active[3])  # a voice clip is waiting for its photo
+                        state, pause_deadline = "pausing after this cycle's photo...", time.time() + 15
+                    else:
+                        write_labels(None, None)
+                        message = "Paused — nothing is saved. Press the same letter to continue the step."
+                        active = None
                 elif key == "q":
                     write_labels(None, None)
                     clear_warmup()

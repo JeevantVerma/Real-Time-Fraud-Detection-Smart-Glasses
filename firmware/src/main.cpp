@@ -339,16 +339,20 @@ void loop() {
   VoiceCheckResult voiceRes = postVoiceCheck(samples, sampleCount, SAMPLE_RATE);
   free(samples);
 
-  if (!voiceRes.ok) {
-    Serial.println("[loop] /voice-check failed, skipping this cycle's verdict");
+  RiskInputs inputs;
+  if (voiceRes.ok) {
+    Serial.printf("[loop] voice_liveness_score=%.2f spoof_detected=%s\n",
+                  voiceRes.voiceLivenessScore, voiceRes.spoofDetected ? "true" : "false");
+    inputs.voiceLivenessScore = voiceRes.voiceLivenessScore;
+  } else {
+    // No speech (or upload failed): voice is left out of this cycle's verdict, but the
+    // camera check still runs — silent scenes (in-person ID checks) need their photo.
+    Serial.println("[loop] no voice score this cycle (no speech or upload failed) — continuing with the camera");
+#ifndef ENABLE_CAMERA
     delay(LOOP_INTERVAL_MS);
     return;
+#endif
   }
-  Serial.printf("[loop] voice_liveness_score=%.2f spoof_detected=%s\n",
-                voiceRes.voiceLivenessScore, voiceRes.spoofDetected ? "true" : "false");
-
-  RiskInputs inputs;
-  inputs.voiceLivenessScore = voiceRes.voiceLivenessScore;
 #ifdef ENABLE_CAMERA
   cameraCheck(inputs);
 #endif
