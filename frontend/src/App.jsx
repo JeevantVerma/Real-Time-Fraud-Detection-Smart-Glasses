@@ -1,41 +1,45 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Navbar from "./components/Navbar.jsx";
 import LiveFeedCard from "./components/LiveFeedCard.jsx";
 import FaceVerificationCard from "./components/FaceVerificationCard.jsx";
 import VoiceVerificationCard from "./components/VoiceVerificationCard.jsx";
 import DocumentVerificationCard from "./components/DocumentVerificationCard.jsx";
 import RiskAnalysisCard from "./components/RiskAnalysisCard.jsx";
+import SecurityView from "./components/SecurityView.jsx";
 
 const dataUrlToFile = (dataUrl, filename) => {
   const [metadata, encoded] = dataUrl.split(",");
   const mime = metadata.match(/:(.*?);/)[1];
   const binary = atob(encoded);
   const array = new Uint8Array(binary.length);
-
   for (let i = 0; i < binary.length; i += 1) {
     array[i] = binary.charCodeAt(i);
   }
-
   return new File([array], filename, { type: mime });
 };
 
+const tabFromHash = () => (window.location.hash === "#security" ? "security" : "checks");
+
 const App = () => {
+  const [tab, setTab] = useState(tabFromHash);
   const webcamRef = useRef(null);
   const [lastCapture, setLastCapture] = useState(null);
   const [liveFaceFile, setLiveFaceFile] = useState(null);
 
-  // Score states
   const [faceLivenessScore, setFaceLivenessScore] = useState(null);
   const [voiceLivenessScore, setVoiceLivenessScore] = useState(null);
   const [docAuthenticityScore, setDocAuthenticityScore] = useState(null);
   const [faceIdMatchScore, setFaceIdMatchScore] = useState(null);
 
+  useEffect(() => {
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
   const captureFace = () => {
     const screenshot = webcamRef.current?.getScreenshot();
-    if (!screenshot) {
-      return null;
-    }
-
+    if (!screenshot) return null;
     const file = dataUrlToFile(screenshot, `face-${Date.now()}.jpg`);
     setLastCapture(new Date());
     setLiveFaceFile(file);
@@ -48,41 +52,37 @@ const App = () => {
   };
 
   return (
-    <div className="relative min-h-screen text-white bg-slate-950 font-sans selection:bg-cyan-500 selection:text-black">
-      {/* Background Cyber Orbs */}
-      <div className="gradient-orb absolute -top-32 right-10 h-96 w-96 opacity-40 blur-3xl" />
-      <div className="gradient-orb absolute bottom-12 left-0 h-96 w-96 opacity-30 blur-3xl" />
+    <div className="min-h-screen bg-page text-fg">
+      <Navbar tab={tab} onTab={setTab} />
 
-      <main className="relative mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:px-8">
-        <Navbar />
-
-        <section className="grid gap-6 lg:grid-cols-12">
-          {/* Left Column: Live Wearable Stream & HUD Feed */}
-          <div className="lg:col-span-6 flex flex-col gap-6">
-            <LiveFeedCard webcamRef={webcamRef} lastCapture={lastCapture} />
-            <DocumentVerificationCard
-              liveFaceFile={liveFaceFile}
-              onScore={handleDocScores}
-            />
+      <main className="mx-auto max-w-[1440px] px-6 pb-16 pt-8 md:px-8">
+        {/* Both pages stay mounted so the camera, recordings and scores survive a tab switch. */}
+        <div hidden={tab !== "checks"}>
+          <div className="mb-6">
+            <h1 className="text-[28px] font-medium leading-9">Checks</h1>
+            <p className="mt-1 text-[15px] leading-[22px] text-fg2">
+              Run voice, face and ID checks on this computer, then fuse them into one verdict
+            </p>
           </div>
+          <section className="grid gap-6 lg:grid-cols-12">
+            <div className="flex flex-col gap-6 lg:col-span-6">
+              <LiveFeedCard webcamRef={webcamRef} lastCapture={lastCapture} />
+              <DocumentVerificationCard liveFaceFile={liveFaceFile} onScore={handleDocScores} />
+            </div>
+            <div className="flex flex-col gap-6 lg:col-span-6">
+              <FaceVerificationCard onCapture={captureFace} onScore={setFaceLivenessScore} />
+              <VoiceVerificationCard onScore={setVoiceLivenessScore} />
+              <RiskAnalysisCard
+                faceLivenessScore={faceLivenessScore}
+                voiceLivenessScore={voiceLivenessScore}
+                docAuthenticityScore={docAuthenticityScore}
+                faceIdMatchScore={faceIdMatchScore}
+              />
+            </div>
+          </section>
+        </div>
 
-          {/* Right Column: AI Anti-Spoofing Analytics & Decision Fusion */}
-          <div className="lg:col-span-6 flex flex-col gap-6">
-            <FaceVerificationCard
-              onCapture={captureFace}
-              onScore={setFaceLivenessScore}
-            />
-            <VoiceVerificationCard
-              onScore={setVoiceLivenessScore}
-            />
-            <RiskAnalysisCard
-              faceLivenessScore={faceLivenessScore}
-              voiceLivenessScore={voiceLivenessScore}
-              docAuthenticityScore={docAuthenticityScore}
-              faceIdMatchScore={faceIdMatchScore}
-            />
-          </div>
-        </section>
+        {tab === "security" && <SecurityView />}
       </main>
     </div>
   );
