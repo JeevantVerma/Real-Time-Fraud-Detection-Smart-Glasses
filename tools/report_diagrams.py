@@ -3,7 +3,7 @@
     python tools/report_diagrams.py [out_dir]     (default: deliverables/report_latex/figures)
 
 Status colours match the report's legend: green = built & verified, orange = being built /
-integration pending, grey dashed = future work. Status as of 29 Nov 2026 — update STATUS-dependent
+integration pending, grey dashed = future work. Status as of 4 Dec 2026 — update STATUS-dependent
 colours here when something changes, then rerun.
 """
 
@@ -98,7 +98,7 @@ def dataflow():
                                     fc="#fafafa", ec="#bdbdbd", lw=1))
         ax.text(x, 12.35, title, ha="center", fontsize=10, fontweight="bold")
     sens = box(ax, 3.3, 10.8, 5.0, 1.0, "Microphone (5 s, 16 kHz) and\ncamera (640×480 JPEG)", "built")
-    edge_p = box(ax, 3.3, 8.0, 5.0, 1.6, "On device: 3 voice features,\nTinyML voice score,\nimage quality check", "wip")
+    edge_p = box(ax, 3.3, 8.0, 5.0, 1.6, "On device: 3 voice features,\nTinyML voice score,\nimage quality check", "built")
     led = box(ax, 3.3, 2.0, 5.0, 1.1, "LED pattern (server verdict, or\non-device verdict when offline)", "built")
     app_in = box(ax, 10.2, 10.8, 4.8, 1.0, "Wearer app: scenario,\ncaller's number / link", "built")
     gw = box(ax, 10.2, 8.0, 4.8, 1.6, "/edge/cycle\n(device token; uploads\nheld in memory only)", "built")
@@ -107,7 +107,7 @@ def dataflow():
     risk = box(ax, 15.6, 4.6, 3.6, 1.6, "/risk-score:\nfusion → verdict\n+ action", "built")
     ti = box(ax, 19.4, 8.0, 2.8, 1.4, "Threat\nindicators", "store")
     log = box(ax, 19.4, 4.6, 2.8, 1.6, "Audit log:\nscores + verdict,\nhash-chained", "store")
-    box(ax, 17.3, 2.0, 6.2, 1.0, "Security dashboard: verdicts, audit check", "wip")
+    box(ax, 17.3, 2.0, 6.2, 1.0, "Security dashboard: verdicts, audit check", "built")
 
     arrow(ax, edge(sens, "b"), edge(edge_p, "t"), "raw audio + JPEG", at=(3.55, 9.65), ha="left", fs=8)
     arrow(ax, edge(edge_p, "r"), edge(gw, "l"), "features, score,\nJPEG(s)", at=(6.8, 8.75), fs=8)
@@ -124,7 +124,7 @@ def dataflow():
     ax.text(10.6, 0.35, "Never stored: audio, face images, ID images, the caller's number or link.   "
             "Stored: threat indicators (fictional seed data) and verdict metadata only.", ha="center", fontsize=8.5,
             style="italic")
-    legend(ax, 0.6, 13.4, ("built", "wip", "store"))
+    legend(ax, 0.6, 13.4, ("built", "store"))
     save(fig, "fig_dataflow.png")
 
 
@@ -146,7 +146,7 @@ def sequence_in_person():
         ("mod", "fus", "doc_authenticity, face_id_match", "built"),
         ("fus", "fus", "required: document + face-to-ID;\nfloor; threat intel", "built"),
         ("fus", "gw", "verdict + action (e.g. keep visitor at desk)", "built"),
-        ("fus", "dash", "verdict, evidence, audit entry", "wip"),
+        ("fus", "dash", "verdict, evidence, audit entry", "built"),
         ("gw", "emp", "notification + vibration", "built"),
         ("gw", "gl", "verdict → LED pattern", "built"),
     ]
@@ -173,8 +173,8 @@ def components():
     fig, ax = canvas(10.6, 6.0)
     groups = [(2.9, "Firmware (ESP32-S3, C++)", 11.6, [
         ("microphone.cpp: PDM capture", "built"), ("camera.cpp: OV3660, flip fix", "built"),
-        ("edge_voice.cpp: features + TinyML", "wip"), ("edge_image.cpp: quality check", "wip"),
-        ("gateway.cpp: /edge/cycle client", "wip"), ("main.cpp: cycle, LED, offline", "built")]),
+        ("edge_voice.cpp: features + TinyML", "built"), ("edge_image.cpp: quality check", "built"),
+        ("gateway.cpp: /edge/cycle client", "built"), ("main.cpp: cycle, LED, offline", "built")]),
         (10.6, "Gateway (Python, Termux)", 11.6, [
         ("Edge API: /edge/cycle, /edge/ping", "built"), ("App API: /app/session, status,\nhistory, /app/stream", "built"),
         ("server_client: retries, budget", "built"), ("events: verdict events,\noffline verdict", "built"),
@@ -191,7 +191,7 @@ def components():
         ax.text(gx, top - 0.35, title, ha="center", fontsize=9.5, fontweight="bold")
         for i, (t, k) in enumerate(items):
             box(ax, gx, top - 1.15 - 0.95 * i, 4.7, 0.8, t, k, fs=7.8)
-    box(ax, 10.6, 2.2, 4.7, 0.9, "Security dashboard (React): verdict\nfeed, audit check, threat matches", "wip",
+    box(ax, 10.6, 2.2, 4.7, 0.9, "Security dashboard (React): verdict\nfeed, audit check, threat matches", "built",
         fs=7.8)
     arrow(ax, (5.3, 8.3), (8.2, 8.3), "Wi-Fi 2.4 GHz\nX-Device-Token", both=True, at=(6.75, 9.0), fs=7.8)
     arrow(ax, (13.0, 8.3), (15.9, 8.3), "HTTP(S)\nX-API-Key", both=True, at=(14.45, 9.0), fs=7.8)
@@ -230,7 +230,7 @@ def fusion_activity():
     save(fig, "fig_fusion_activity.png")
 
 
-# ---- F-16 Gantt chart (actual timeline, status as of 29 Nov 2026) --------------------------
+# ---- F-16 Gantt chart (actual timeline, status as of 4 Dec 2026) --------------------------
 def gantt():
     months = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     # (activity, start week, end week inclusive, status); weeks numbered 1..24 (4 per month), w1 = days 1–7
@@ -250,9 +250,10 @@ def gantt():
         ("Face and document modules (FF++, SIDTD)", W("Nov", 4), W("Nov", 4), "done"),
         ("Edge TinyML firmware; phone gateway; wearer app", W("Nov", 4), W("Nov", 4), "done"),
         ("Enclosure: 3D-printed glasses, pod, battery (outsourced)", W("Nov", 4), W("Nov", 4), "done"),
-        ("Own-device test sets (voice, face, mock IDs)", W("Nov", 4), W("Dec", 1), "wip"),
-        ("Security dashboard", W("Dec", 1), W("Dec", 1), "todo"),
-        ("Integration on hardware; scenario and latency tests", W("Dec", 1), W("Dec", 1), "todo"),
+        ("Own-device test sets (video call, media, mock IDs)", W("Nov", 4), W("Dec", 1), "done"),
+        ("Retraining on 2026 avatar and real videos", W("Dec", 1), W("Dec", 1), "done"),
+        ("Security dashboard", W("Dec", 1), W("Dec", 1), "done"),
+        ("Integration on hardware; scenario and latency tests", W("Dec", 1), W("Dec", 1), "done"),
         ("Report, poster, presentation; patent disclosure", W("Nov", 4), W("Dec", 1), "wip"),
         ("Demo video; final evaluation (5 Dec)", W("Dec", 1), W("Dec", 1), "todo"),
     ]
@@ -268,8 +269,8 @@ def gantt():
     for m in range(6):
         ax.axvline(m * 4 + 0.5, color="#888888", lw=0.8)
         ax.text(m * 4 + 2.5, n + 0.55, months[m] + " 2026", ha="center", fontsize=9, fontweight="bold")
-    ax.axvline(W("Nov", 4) + 0.4, color="#c62828", lw=1.2, ls="--")
-    ax.text(W("Nov", 4) + 0.55, n + 0.15, "29 Nov", color="#c62828", fontsize=7.5, ha="left")
+    ax.axvline(W("Dec", 1) + 0.1, color="#c62828", lw=1.2, ls="--")
+    ax.text(W("Dec", 1) + 0.25, n + 0.15, "4 Dec", color="#c62828", fontsize=7.5, ha="left")
     ax.grid(axis="x", alpha=0.25)
     ax.set_xlabel("Week of month")
     for side in ("top", "right"):
