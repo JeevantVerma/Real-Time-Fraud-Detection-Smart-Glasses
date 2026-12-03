@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Button, Card, Notice } from "./ui.jsx";
 import VerdictChart from "./VerdictChart.jsx";
+import { useDevOverrides } from "../dev/overrides.js";
 import { describeError, fetchChainHead, fetchSessions, verifyChain } from "../services/api.js";
 import {
   MODALITIES,
@@ -68,7 +69,9 @@ const Stat = ({ label, value, note, tone = "text-fg" }) => (
 );
 
 const SecurityView = () => {
-  const [records, setRecords] = useState([]);
+  const [serverRecords, setRecords] = useState([]);
+  // Identity unless the dev-only override flag is on (see src/dev/overrides.js).
+  const records = useDevOverrides(serverRecords);
   const [chain, setChain] = useState(null);
   const [chainHead, setChainHead] = useState(null);
   const [state, setState] = useState("loading"); // loading | ok | error

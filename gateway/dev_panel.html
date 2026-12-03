@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEV verdict injector</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --fg:#14171c; --fg2:#5b6370; --line:#d9dde3; --red:#b42318; --accent:#1d4ed8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --fg:#e8eaee; --fg2:#9aa2ae; --line:#2b3039; --red:#f04438; --accent:#6d9cff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); }
+  .warn { background:var(--red); color:#fff; padding:10px 16px; font-weight:600; text-align:center; }
+  main { max-width:560px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:8px 0 2px; }
+  .sub { color:var(--fg2); margin:0 0 16px; font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .card h2 { font-size:14px; margin:0 0 10px; color:var(--fg2); font-weight:600; }
+  .presets { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  button { font:inherit; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--fg); padding:10px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; width:100%; padding:13px; font-size:16px; }
+  button.danger { color:var(--red); }
+  .row { display:grid; grid-template-columns:120px 1fr; align-items:center; gap:8px; margin-bottom:8px; }
+  label { color:var(--fg2); }
+  select, input[type=number], input[type=text], textarea { font:inherit; width:100%; padding:8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
+  textarea { min-height:60px; resize:vertical; }
+  .score { display:grid; grid-template-columns:auto 1fr 56px; gap:8px; align-items:center; }
+  .score input[type=range] { width:100%; }
+  .score output { font-variant-numeric:tabular-nums; text-align:right; }
+  .check { display:flex; gap:8px; align-items:center; }
+  #log { font-size:13px; color:var(--fg2); white-space:pre-wrap; min-height:20px; }
+  .ok { color:#039855; } .err { color:var(--red); }
+</style>
+</head>
+<body>
+<div class="warn">DEV ONLY: verdicts sent from here are SIMULATED. They never reach the analysis server or its audit log.</div>
+<main>
+  <h1>Verdict injector</h1>
+  <p class="sub">Pushes a hand-made verdict to every wearer app connected to this gateway. The app marks it SIMULATED.</p>
+
+  <div class="card">
+    <h2>Quick presets (sent immediately)</h2>
+    <div class="presets">
+      <button data-preset="trusted">Trusted</button>
+      <button data-preset="secondary">Secondary check</button>
+      <button data-preset="high">High risk</button>
+      <button data-preset="insufficient">Insufficient</button>
+      <button data-preset="threat">High risk + known-bad number</button>
+      <button data-preset="offline">Offline (glasses only)</button>
+    </div>
+  </div>
+
+  <form id="f" class="card">
+    <h2>Custom verdict</h2>
+    <div class="row"><label for="verdict">Verdict</label>
+      <select id="verdict">
+        <option value="TRUSTED">Trusted</option>
+        <option value="NEEDS_SECONDARY_VERIFICATION">Needs secondary verification</option>
+        <option value="HIGH_RISK_IMPERSONATION">High-risk impersonation</option>
+        <option value="INSUFFICIENT_EVIDENCE">Insufficient evidence</option>
+      </select></div>
+    <div class="row"><label for="scenario">Scenario</label>
+      <select id="scenario">
+        <option value="voice_call">Voice call</option>
+        <option value="video_call">Video call</option>
+        <option value="in_person">In person</option>
+      </select></div>
+
+    <div id="scores"></div>
+
+    <div class="row"><label>Threat intel</label>
+      <span class="check"><input type="checkbox" id="threat_match"> <label for="threat_match">Known-bad match</label></span></div>
+    <div id="threat_extra" hidden>
+      <div class="row"><label for="threat_type">Type</label>
+        <select id="threat_type"><option value="phone">Phone number</option><option value="domain">Link / domain</option><option value="document_hash">Document</option></select></div>
+      <div class="row"><label for="threat_severity">Severity</label>
+        <select id="threat_severity"><option>high</option><option>medium</option><option>low</option></select></div>
+      <div class="row"><label for="threat_note">Note</label><input type="text" id="threat_note" maxlength="200" placeholder="Simulated indicator (dev injector)"></div>
+    </div>
+    <div class="row"><label>Offline</label>
+      <span class="check"><input type="checkbox" id="offline"> <label for="offline">Glasses-only verdict</label></span></div>
+    <div class="row"><label for="action">Action text</label>
+      <textarea id="action" maxlength="400" placeholder="Empty = the backend's usual wording for this verdict"></textarea></div>
+    <button class="primary" type="submit">Send to app</button>
+  </form>
+
+  <div class="card">
+    <button class="danger" id="clear" type="button" style="width:100%">Remove all simulated verdicts from history</button>
+    <p id="log"></p>
+  </div>
+</main>
+<script>
+const SCORES = [["risk_score", "Overall risk"], ["voice", "Voice"], ["face", "Face"], ["document", "Document"], ["face_id", "Face to ID"]];
+const $ = (id) => document.getElementById(id);
+const log = (msg, cls) => { $("log").className = cls || ""; $("log").textContent = msg; };
+
+$("scores").innerHTML = SCORES.map(([k, label]) => `
+  <div class="row"><label><input type="checkbox" id="use_${k}"> ${label}</label>
+    <span class="score"><span></span><input type="range" id="${k}" min="0" max="100" value="50" disabled><output id="out_${k}">—</output></span></div>`).join("");
+for (const [k] of SCORES) {
+  const sync = () => { $(k).disabled = !$("use_" + k).checked; $("out_" + k).textContent = $("use_" + k).checked ? $(k).value + "%" : "—"; };
+  $("use_" + k).addEventListener("change", sync); $(k).addEventListener("input", sync);
+}
+$("threat_match").addEventListener("change", () => { $("threat_extra").hidden = !$("threat_match").checked; });
+
+function formBody() {
+  const b = { verdict: $("verdict").value, scenario: $("scenario").value, offline: $("offline").checked,
+              threat_match: $("threat_match").checked };
+  for (const [k] of SCORES) if ($("use_" + k).checked) b[k] = Number($(k).value) / 100;
+  if (b.threat_match) { b.threat_type = $("threat_type").value; b.threat_severity = $("threat_severity").value;
+                        if ($("threat_note").value.trim()) b.threat_note = $("threat_note").value.trim(); }
+  if ($("action").value.trim()) b.recommended_action = $("action").value.trim();
+  return b;
+}
+
+const PRESETS = {
+  trusted:      { verdict: "TRUSTED", scenario: "video_call", risk_score: 0.12, voice: 0.88, face: 0.91 },
+  secondary:    { verdict: "NEEDS_SECONDARY_VERIFICATION", scenario: "voice_call", risk_score: 0.38, voice: 0.58 },
+  high:         { verdict: "HIGH_RISK_IMPERSONATION", scenario: "video_call", risk_score: 0.84, voice: 0.16, face: 0.22 },
+  insufficient: { verdict: "INSUFFICIENT_EVIDENCE", scenario: "video_call", voice: 0.81 },
+  threat:       { verdict: "HIGH_RISK_IMPERSONATION", scenario: "voice_call", risk_score: 0.9, voice: 0.71,
+                  threat_match: true, threat_type: "phone", threat_severity: "high" },
+  offline:      { verdict: "NEEDS_SECONDARY_VERIFICATION", scenario: "voice_call", risk_score: 0.45, voice: 0.55, offline: true },
+};
+
+async function send(body) {
+  log("Sending…");
+  try {
+    const r = await fetch("/dev/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) return log("Rejected: " + JSON.stringify(j.detail), "err");
+    log(`Sent ${j.event.verdict} (${j.id}) at ${new Date().toLocaleTimeString()}`, "ok");
+  } catch (e) { log("Gateway unreachable: " + e.message, "err"); }
+}
+
+document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => send(PRESETS[b.dataset.preset])));
+$("f").addEventListener("submit", (e) => { e.preventDefault(); send(formBody()); });
+$("clear").addEventListener("click", async () => {
+  try {
+    const r = await fetch("/dev/clear", { method: "POST" });
+    const j = await r.json();
+    log(`Removed ${j.removed} simulated verdict(s). Apps drop them on their next refresh.`, "ok");
+  } catch (e) { log("Gateway unreachable: " + e.message, "err"); }
+});
+</script>
+</body>
+</html>

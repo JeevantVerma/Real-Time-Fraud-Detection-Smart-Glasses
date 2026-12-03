@@ -10,6 +10,11 @@ export default function VerdictCard({ event, now, onOpen }) {
       onClick={onOpen}
       className={`block w-full rounded-3xl p-6 text-left shadow-lg transition-transform active:scale-[0.99] ${meta.card}`}
     >
+      {/* {event.simulated && (
+        <div className="mb-4 mr-2 inline-flex items-center rounded-full bg-fuchsia-700 px-3 py-1.5 text-sm font-black uppercase tracking-wide text-white">
+          Simulated (dev): not a real check- I wanna test it!
+        </div>
+      )} */}
       {event.offline && (
         <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-black/25 px-3 py-1.5 text-sm font-semibold">
           <WifiOffIcon className="h-4 w-4" />

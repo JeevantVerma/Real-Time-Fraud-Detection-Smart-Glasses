@@ -56,7 +56,7 @@ export async function alertVerdict(event, settings) {
   // notification carry the pattern (and keep it silent when the page did it).
   if (settings.vibration && visible) vibrate(meta.vibrate)
   if (!settings.notifications) return
-  await showNotification(meta.name, {
+  await showNotification(event.simulated ? `[SIMULATED] ${meta.name}` : meta.name, {
     body: event.recommended_action,
     tag: 'verdict',
     renotify: true,

@@ -26,6 +26,9 @@ def main():
         sys.exit("DEVICE_TOKEN is not set. Copy config.example.env to .env and fill it in.")
     if settings.server_insecure_dev:
         logging.warning("SERVER_INSECURE_DEV is on: the server's TLS certificate is NOT checked. Dev only.")
+    if settings.dev_inject:
+        logging.warning("DEV_INJECT is on: anyone on this network can push SIMULATED verdicts to the app "
+                        "from http://<this device's IP>:%d/dev. Dev only; turn it off for the demo.", settings.port)
 
     print(f"gateway on http://{settings.host}:{settings.port}  ->  server {settings.server_url}"
           f"  (API key {'set' if settings.server_api_key else 'not set'})")

@@ -55,6 +55,13 @@ export function useGateway(baseUrl, onVerdict) {
           setLatest(msg.data)
           setLiveEvents((prev) => [msg.data, ...prev].slice(0, 50))
           onVerdictRef.current?.(msg.data)
+        } else if (msg.type === 'dev_cleared') {
+          // DEV ONLY (gateway DEV_INJECT=1): the injector removed its simulated verdicts.
+          setLiveEvents((prev) => {
+            const kept = prev.filter((v) => !v.simulated)
+            setLatest((cur) => (cur?.simulated ? kept[0] || null : cur))
+            return kept
+          })
         }
       }
       ws.onclose = () => {

@@ -340,12 +340,17 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
             "id": event["id"],
         }
 
+    # ---- DEV ONLY: hand-made verdicts (DEV_INJECT=1); never reaches the server ----
+    if settings.dev_inject:
+        import dev_inject
+        app.include_router(dev_inject.make_router(state))
+
     # ---- the built wearer app ----------------------------------------------
     dist = Path(settings.app_dist)
 
     @app.get("/{path:path}", include_in_schema=False)
     async def spa(path: str):
-        if path.startswith(("app/", "edge/")):
+        if path.startswith(("app/", "edge/", "dev/")) or path == "dev":
             return JSONResponse(status_code=404, content={"detail": "Not Found"})
         index = dist / "index.html"
         if not index.is_file():
