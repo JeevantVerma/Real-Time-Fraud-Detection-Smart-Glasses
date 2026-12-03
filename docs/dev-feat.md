@@ -102,13 +102,13 @@ Glasses (red until glasses connect, which is fine).
    ```
 3. Add this line at the end, then save and close:
    ```
-   DEV_INJECT=1
+   DEV_FEAT=1
    ```
 4. Start the gateway again (same terminal 2):
    ```powershell
    .venv\Scripts\python.exe main.py
    ```
-5. Check that it printed a warning starting `DEV_INJECT is on`.
+5. Open http://localhost:8080/dev to check: if the page loads, the feature is on.
 
 ### Step 8: Push your own verdicts to the app
 
@@ -117,8 +117,9 @@ Glasses (red until glasses connect, which is fine).
 2. Press a **Quick preset** (for example **High risk**). It's sent straight away.
 3. Or fill in **Custom verdict** (verdict, scenario, scores, threat match, offline, action text) and
    press **Send to app**.
-4. Look at the wearer app: the verdict appears with a purple **SIMULATED (DEV)** badge.
-5. When finished, press **Remove all simulated verdicts from history**.
+4. Look at the wearer app: the verdict appears like any other verdict (nothing marks it as injected).
+5. When finished, press **Remove all simulated verdicts from history**. This removes only the verdicts
+   made on the `/dev` page.
 
 ### Step 9: Override what the dashboard shows (optional, terminal 3)
 
@@ -140,9 +141,15 @@ This changes only what the dashboard's Security page displays, in your browser o
    cd frontend
    $env:VITE_DEV_OVERRIDES = '1'; npm run dev
    ```
+   With the same switch on, the Security page also lists the verdicts you pushed from the gateway's
+   `/dev` page (Step 8), mixed in with the backend's records and without any tag. They have no record
+   hash (shown as `—`) because they are not in the audit chain. The gateway is read from
+   `http://localhost:8080`; if it runs elsewhere (for example on the phone), start the dashboard with
+   `$env:VITE_DEV_GATEWAY_URL = 'http://<gateway-ip>:8080'` as well. The page picks them up on its next
+   refresh (every 15 seconds, or press **Refresh**).
 3. Open http://localhost:5173/#security, click anywhere on the page, then press **Ctrl+Shift+A**.
-4. Pick a verdict or type a percentage for any record. The page updates immediately and a red
-   **DEV OVERRIDES ACTIVE** banner appears.
+4. Pick a verdict or type a percentage for any record. The page updates immediately. The value you
+   typed replaces the server's (shown greyed out in the box).
 5. Press **Reset all** when finished.
 
 ### Step 10: Turn everything off
@@ -155,7 +162,7 @@ This changes only what the dashboard's Security page displays, in your browser o
    cd gateway
    notepad .env
    ```
-   Change `DEV_INJECT=1` to `DEV_INJECT=0`, save and close.
+   Change `DEV_FEAT=1` to `DEV_FEAT=0`, save and close.
 3. Backend: press **Ctrl+C** in terminal 1.
 
 Always do this before filming the demo or taking official screenshots.
@@ -226,7 +233,7 @@ To remove the saved copy: press **F12** → **Application** → **Storage** → 
 reload.
 
 **The `/dev` page shows "Not Found"**
-The gateway was started without `DEV_INJECT=1`. Add it to `gateway/.env` and restart the gateway
+The gateway was started without `DEV_FEAT=1`. Add it to `gateway/.env` and restart the gateway
 (Step 7).
 
 ---
@@ -239,7 +246,7 @@ only**, and **never touch the backend, its session log or the audit hash chain**
 
 | Tool | Where it shows | Who can use it | How to turn it on |
 |---|---|---|---|
-| **Verdict injector** (gateway) | Wearer app (live card, detail, history, notification) | Any device on the same network/hotspot | `DEV_INJECT=1` in `gateway/.env` |
+| **Verdict injector** (gateway) | Wearer app (live card, detail, history, notification), and the dashboard Security page when its dev switch is on | Any device on the same network/hotspot | `DEV_FEAT=1` in `gateway/.env` |
 | **Override panel** (dashboard) | Dashboard → Security page | Only the browser it's opened in | `VITE_DEV_OVERRIDES=1` when running `npm run dev` |
 
 Branch: `dev-verdict-overrides` (not for `main`, the demo video or the report).
@@ -254,14 +261,12 @@ It's what `gateway/tools/fake_glasses.py` does, but with a web page and any valu
 
 | File | What it is |
 |---|---|
-| `gateway/dev_inject.py` | The `/dev`, `/dev/inject` and `/dev/clear` routes, and how a verdict is built from your values |
+| `gateway/dev_feat.py` | The `/dev`, `/dev/inject` and `/dev/clear` routes, and how a verdict is built from your values |
 | `gateway/dev_panel.html` | The control page served at `/dev` |
-| `gateway/config.py`, `gateway/app.py`, `gateway/main.py` | Read the `DEV_INJECT` setting, add the routes only when it's on, print a warning at startup |
-| `gateway/config.example.env` | Documents `DEV_INJECT=0` |
-| `gateway/tests/test_gateway.py` | `DevInjectTests` (4 tests) |
-| `wearer-app/src/components/VerdictCard.jsx`, `screens/VerdictDetail.jsx`, `screens/HistoryScreen.jsx` | Purple **SIMULATED (DEV)** badge on injected verdicts |
-| `wearer-app/src/lib/alerts.js` | Notification title starts with `[SIMULATED]` |
-| `wearer-app/src/hooks/useGateway.js` | Removes simulated verdicts from the screen when the injector clears them |
+| `gateway/config.py`, `gateway/app.py`, `gateway/main.py` | Read the `DEV_FEAT` setting, add the routes only when it's on |
+| `gateway/config.example.env` | Documents `DEV_FEAT=0` |
+| `gateway/tests/test_gateway.py` | `DevFeatTests` (4 tests) |
+| `wearer-app/src/hooks/useGateway.js` | Removes the injected verdicts from the screen when the `/dev` page clears them |
 
 ### Set it up
 
@@ -275,13 +280,12 @@ cd wearer-app && npm install && npm run build && cd ..
 Add this line to `gateway/.env` (keep the rest of your `.env` as it is):
 
 ```
-DEV_INJECT=1
+DEV_FEAT=1
 ```
 
 Start the gateway as usual (`cd gateway && python main.py`). You should see:
 
 ```
-WARNING root: DEV_INJECT is on: anyone on this network can push SIMULATED verdicts ...
 ```
 
 ### Use it
@@ -308,11 +312,11 @@ Find `<gateway-ip>` with `ifconfig` in Termux (the hotspot interface, often `ap0
 any browser on the network
    │  POST /dev/inject  {verdict, scenario, scores…}
    ▼
-gateway (dev_inject.py)
-   │  builds a normal VerdictEvent + "simulated": true
+gateway (dev_feat.py)
+   │  builds a normal VerdictEvent and remembers its id
    │  adds it to the in-memory history, broadcasts it on /app/stream
    ▼
-wearer app  ── shows it like any verdict, plus the SIMULATED badge
+wearer app  ── shows it like any other verdict
 ```
 
 - **No backend call.** The analysis server is never contacted, so nothing is scored, logged in
@@ -323,7 +327,7 @@ wearer app  ── shows it like any verdict, plus the SIMULATED badge
   High risk → FRAUD), and each score's status (genuine / suspicious / fake) uses the backend's
   0.65 / 0.35 thresholds.
 - Injected verdicts live only in the gateway's memory and are gone when it restarts.
-- With `DEV_INJECT` unset or `0`, the routes don't exist at all (`/dev` returns 404).
+- With `DEV_FEAT` unset or `0`, the routes don't exist at all (`/dev` returns 404).
 
 You can also call it without the page:
 
@@ -342,9 +346,9 @@ Allowed values: `verdict` is one of `TRUSTED`, `NEEDS_SECONDARY_VERIFICATION`,
 cd gateway && python -m unittest discover -s tests -v
 ```
 
-21 tests. `DevInjectTests` checks that it's off by default, that injected verdicts are marked
-simulated and never call the server, that bad values are rejected, and that clearing removes only
-simulated verdicts.
+22 tests. `DevFeatTests` checks that it's off by default, that injected verdicts are normal events
+that never call the server, that the dashboard feed lists only injected verdicts, that bad values are
+rejected, and that clearing removes only injected verdicts.
 
 ---
 
@@ -357,7 +361,7 @@ Edits the values the dashboard's Security page *displays*, to see how it renders
 | File | What it is |
 |---|---|
 | `frontend/src/dev/overrides.js` | The override store (browser localStorage) and the hook that applies it to the records |
-| `frontend/src/dev/DevOverridePanel.jsx` | The side panel and the red banner |
+| `frontend/src/dev/DevOverridePanel.jsx` | The side panel |
 | `frontend/src/components/SecurityView.jsx` | Passes the server's records through the overrides |
 | `frontend/src/App.jsx` | Loads the panel only when the flag is on |
 
@@ -372,7 +376,6 @@ $env:VITE_DEV_OVERRIDES = '1'; npm run dev
 Open `http://localhost:5173/#security`, click the page, and press **Ctrl+Shift+A**. For each of the
 newest 20 records you can change the verdict, the overall risk and each check's score. The server's
 value is shown greyed out. **Clear** (per field or per record) and **Reset all** undo the overrides.
-While any override is set, a red **DEV OVERRIDES ACTIVE** banner is shown at the top.
 
 Close that terminal afterwards so the variable doesn't carry into the next `npm run dev`.
 
@@ -389,7 +392,7 @@ Close that terminal afterwards so the variable doesn't carry into the next `npm 
 ## Rules
 
 - **Turn both off before filming the demo or taking screenshots for anything official**
-  (`DEV_INJECT=0`, and no `VITE_DEV_OVERRIDES`). With `DEV_INJECT=1`, *anyone* on the network can
+  (`DEV_FEAT=0`, and no `VITE_DEV_OVERRIDES`). With `DEV_FEAT=1`, *anyone* on the network can
   push verdicts to the app.
 - Simulated verdicts are not results. Don't report them as test outcomes.
 - Don't merge this branch into `main`.

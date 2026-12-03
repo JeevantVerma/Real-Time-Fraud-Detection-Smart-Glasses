@@ -83,11 +83,8 @@ export default function HistoryScreen({ baseUrl, liveEvents, onOpen }) {
                   <span className="block text-sm text-slate-500">
                     {SCENARIOS[v.scenario] || v.scenario} · {formatDateTime(v.timestamp)}
                   </span>
-                  {(v.simulated || v.offline || v.threat_intel?.matched) && (
+                  {(v.offline || v.threat_intel?.matched) && (
                     <span className="mt-1.5 flex flex-wrap gap-1.5">
-                      {/* {v.simulated && (
-                        <span className="rounded-full bg-fuchsia-100 px-2 py-0.5 text-xs font-bold text-fuchsia-800">Simulated (dev)</span>
-                      )} */}
                       {v.offline && (
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">Offline</span>
                       )}

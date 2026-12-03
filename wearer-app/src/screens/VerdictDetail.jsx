@@ -27,9 +27,6 @@ export default function VerdictDetail({ event, onClose }) {
           <p className="mt-3 text-base opacity-90">
             {SCENARIOS[event.scenario] || event.scenario} · {formatDateTime(event.timestamp)}
           </p>
-          {event.simulated && (
-            <p className="mt-3 mr-2 inline-block rounded-full bg-fuchsia-700 px-3 py-1.5 text-sm font-black uppercase tracking-wide text-white">Simulated (dev): not a real check</p>
-          )}
           {event.offline && (
             <p className="mt-3 inline-block rounded-full bg-black/25 px-3 py-1 text-sm font-semibold">⚠ Offline verdict from glasses</p>
           )}

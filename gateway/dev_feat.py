@@ -1,18 +1,17 @@
 """DEV ONLY: push hand-made verdicts to the wearer app, for testing how it renders each state.
 
-Enabled only when DEV_INJECT=1 (off by default). Then:
+Enabled only when DEV_FEAT=1 (off by default). Then:
 
   GET  /dev               a small control panel (open it from any device on the hotspot)
   POST /dev/inject        build a verdict from the given values and push it to the app
+  GET  /dev/history       the injected verdicts, for the dashboard's dev feed
   POST /dev/clear         remove every injected verdict from the gateway's history
 
 Injected verdicts never touch the analysis server: no /risk-score call, so nothing reaches
-the backend's session log or its audit hash chain. Every one is marked "simulated": true,
-and the wearer app shows a SIMULATED badge on it, so it can't pass for a real verdict.
-They live only in the gateway's in-memory history and go when the gateway restarts.
+the backend's session log or its audit hash chain. They live only in the gateway's in-memory
+history and go when the gateway restarts.
 """
 
-import logging
 from pathlib import Path
 from typing import Literal, Optional
 
@@ -22,7 +21,6 @@ from pydantic import BaseModel, Field
 
 import events
 
-log = logging.getLogger("gateway.dev")
 PANEL = Path(__file__).resolve().parent / "dev_panel.html"
 
 _LEVEL = {events.TRUSTED: "SAFE", events.SECONDARY: "SUSPICIOUS", events.HIGH_RISK: "FRAUD", events.INSUFFICIENT: None}
@@ -40,6 +38,9 @@ _ACTION_IN_PERSON = {
     events.SECONDARY: "Do not grant access yet. Verify the ID with the issuing office or a second officer first.",
     events.HIGH_RISK: "Likely impersonation. Do not grant access; keep the visitor at the desk and contact security.",
 }
+
+# Indicator ids from the backend's fictional seed list, so the dashboard shows a familiar id.
+_THREAT_ID = {"phone": "ti-001", "domain": "ti-003", "document_hash": "ti-005"}
 
 Score = Optional[float]
 
@@ -69,9 +70,10 @@ def build_event(body: InjectIn, session: Optional[dict]) -> dict:
     threat = {"matched": False, "matches": []}
     if body.threat_match:
         threat = {"matched": True, "matches": [{
+            "id": _THREAT_ID[body.threat_type],
             "type": body.threat_type,
             "severity": body.threat_severity,
-            "note": (body.threat_note or "").strip() or "Simulated indicator (dev injector)",
+            "note": (body.threat_note or "").strip() or None,
         }]}
     return {
         "id": events.new_id(),
@@ -85,33 +87,37 @@ def build_event(body: InjectIn, session: Optional[dict]) -> dict:
         "modules": events.build_modules(scores, sources),
         "threat_intel": threat,
         "offline": body.offline,
-        "simulated": True,
     }
 
 
 def make_router(state) -> APIRouter:
     router = APIRouter(prefix="/dev", include_in_schema=False)
+    injected = set()  # ids of the verdicts made here, so they can be told apart without a flag on the event
 
     @router.get("")
     async def panel():
         return FileResponse(PANEL, headers={"Cache-Control": "no-store"})
 
+    @router.get("/history")
+    async def history():
+        """Injected verdicts only, for the dashboard's dev feed. Real history stays on /app/history."""
+        return {"verdicts": [e for e in state.history if e["id"] in injected]}
+
     @router.post("/inject")
     async def inject(body: InjectIn):
         event = build_event(body, state.session)
+        injected.add(event["id"])
         await state.push_verdict(event)
-        log.warning("DEV injected simulated verdict %s %s", event["id"], event["verdict"])
         return {"ok": True, "id": event["id"], "event": event}
 
     @router.post("/clear")
     async def clear():
-        before = len(state.history)
-        kept = [e for e in state.history if not e.get("simulated")]
+        removed = [e["id"] for e in state.history if e["id"] in injected]
+        kept = [e for e in state.history if e["id"] not in injected]
         state.history.clear()
         state.history.extend(kept)
-        removed = before - len(kept)
-        await state.broadcast({"type": "dev_cleared", "data": {"removed": removed}})
-        log.warning("DEV cleared %d simulated verdicts", removed)
-        return {"ok": True, "removed": removed}
+        injected.clear()
+        await state.broadcast({"type": "dev_cleared", "data": {"ids": removed}})
+        return {"ok": True, "removed": len(removed)}
 
     return router

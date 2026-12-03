@@ -298,11 +298,11 @@ class AppInterfaceTests(unittest.TestCase):
                 self.assertNotIn("secret", c.get("/..%2Fsecret.txt").text)
 
 
-class DevInjectTests(unittest.TestCase):
-    """DEV ONLY injector (DEV_INJECT=1)."""
+class DevFeatTests(unittest.TestCase):
+    """DEV ONLY verdict injector (DEV_FEAT=1)."""
 
     def client(self, stub, enabled=True):
-        settings = Settings(server_url="http://server", device_token=TOKEN, dev_inject=enabled,
+        settings = Settings(server_url="http://server", device_token=TOKEN, dev_feat=enabled,
                             app_dist=Path(tempfile.gettempdir()) / "no-such-dist")
         app = create_app(settings, transport=httpx.MockTransport(stub), retry_delays=(0, 0), poll_server=False)
         return TestClient(app)
@@ -313,7 +313,7 @@ class DevInjectTests(unittest.TestCase):
             # 405: only the GET catch-all for the app's files matches; there is no POST route.
             self.assertIn(c.post("/dev/inject", json={"verdict": "TRUSTED"}).status_code, (404, 405))
 
-    def test_inject_is_simulated_and_never_calls_server(self):
+    def test_inject_pushes_a_normal_event_and_never_calls_server(self):
         stub = StubServer()
         with self.client(stub) as c, c.websocket_connect("/app/stream") as ws:
             ws.receive_json()  # initial status
@@ -323,7 +323,7 @@ class DevInjectTests(unittest.TestCase):
             msg = ws.receive_json()
             self.assertEqual(msg["type"], "verdict")
             ev = msg["data"]
-            self.assertTrue(ev["simulated"])
+            self.assertNotIn("simulated", ev)
             self.assertEqual(ev["risk_level"], "FRAUD")
             self.assertIn("visitor", ev["recommended_action"])
             self.assertEqual(ev["modules"]["face"]["status"], "fake")
@@ -331,20 +331,33 @@ class DevInjectTests(unittest.TestCase):
             self.assertTrue(ev["threat_intel"]["matched"])
         self.assertEqual(stub.requests, [])
 
+    def test_history_feed_has_only_injected(self):
+        with self.client(StubServer()) as c:
+            c.post("/edge/cycle", headers=EDGE, files=cycle_parts())
+            c.post("/dev/inject", json={"verdict": "HIGH_RISK_IMPERSONATION", "threat_match": True})
+            feed = c.get("/dev/history").json()["verdicts"]
+            self.assertEqual(len(feed), 1)
+            self.assertNotIn("simulated", feed[0])
+            self.assertEqual(feed[0]["threat_intel"]["matches"][0]["id"], "ti-001")
+
     def test_bad_values_rejected(self):
         with self.client(StubServer()) as c:
             self.assertEqual(c.post("/dev/inject", json={"verdict": "MAYBE"}).status_code, 422)
             self.assertEqual(c.post("/dev/inject", json={"verdict": "TRUSTED", "voice": 1.5}).status_code, 422)
 
-    def test_clear_removes_only_simulated(self):
-        with self.client(StubServer()) as c:
-            c.post("/edge/cycle", headers=EDGE, files=cycle_parts())
-            c.post("/dev/inject", json={"verdict": "TRUSTED"})
+    def test_clear_removes_only_injected(self):
+        with self.client(StubServer()) as c, c.websocket_connect("/app/stream") as ws:
+            real = c.post("/edge/cycle", headers=EDGE, files=cycle_parts()).json()["id"]
+            made = c.post("/dev/inject", json={"verdict": "TRUSTED"}).json()["id"]
             self.assertEqual(len(c.get("/app/history").json()["verdicts"]), 2)
             self.assertEqual(c.post("/dev/clear").json()["removed"], 1)
+            msg = ws.receive_json()
+            while msg["type"] != "dev_cleared":  # skip the status and verdict messages sent before it
+                msg = ws.receive_json()
+            self.assertEqual(msg["data"], {"ids": [made]})
             left = c.get("/app/history").json()["verdicts"]
-            self.assertEqual(len(left), 1)
-            self.assertNotIn("simulated", left[0])
+            self.assertEqual([v["id"] for v in left], [real])
+            self.assertEqual(c.get("/dev/history").json()["verdicts"], [])
 
 
 if __name__ == "__main__":

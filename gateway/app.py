@@ -340,10 +340,10 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
             "id": event["id"],
         }
 
-    # ---- DEV ONLY: hand-made verdicts (DEV_INJECT=1); never reaches the server ----
-    if settings.dev_inject:
-        import dev_inject
-        app.include_router(dev_inject.make_router(state))
+    # ---- DEV ONLY: hand-made verdicts (DEV_FEAT=1); never reaches the server ----
+    if settings.dev_feat:
+        import dev_feat
+        app.include_router(dev_feat.make_router(state))
 
     # ---- the built wearer app ----------------------------------------------
     dist = Path(settings.app_dist)

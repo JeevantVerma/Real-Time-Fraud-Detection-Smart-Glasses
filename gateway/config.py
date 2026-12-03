@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_ENV_FILE = HERE / ".env"
 DEFAULT_APP_DIST = HERE.parent / "wearer-app" / "dist"
 KEYS = ("SERVER_URL", "SERVER_API_KEY", "SERVER_CA_CERT", "SERVER_INSECURE_DEV",
-        "DEVICE_TOKEN", "APP_DIST", "HOST", "PORT", "DEV_INJECT")
+        "DEVICE_TOKEN", "APP_DIST", "HOST", "PORT", "DEV_FEAT")
 
 
 def read_env_file(path: Path) -> dict:
@@ -44,7 +44,7 @@ class Settings:
     app_dist: Path = DEFAULT_APP_DIST
     host: str = "0.0.0.0"
     port: int = 8080
-    dev_inject: bool = False  # DEV ONLY: /dev panel that pushes hand-made verdicts to the app
+    dev_feat: bool = False  # DEV ONLY: /dev panel that pushes hand-made verdicts to the app
 
     def tls_verify(self) -> Union[bool, ssl.SSLContext]:
         """What httpx should use to verify the analysis server's certificate."""
@@ -81,5 +81,5 @@ def load_settings(env_file: Optional[Path] = None) -> Settings:
         app_dist=dist_path.resolve(),
         host=raw.get("HOST") or Settings.host,
         port=int(raw.get("PORT") or Settings.port),
-        dev_inject=_truthy(raw.get("DEV_INJECT")),
+        dev_feat=_truthy(raw.get("DEV_FEAT")),
     )

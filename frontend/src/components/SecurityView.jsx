@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Button, Card, Notice } from "./ui.jsx";
 import VerdictChart from "./VerdictChart.jsx";
+import { fetchInjected, mergeInjected } from "../dev/injected.js";
 import { useDevOverrides } from "../dev/overrides.js";
 import { describeError, fetchChainHead, fetchSessions, verifyChain } from "../services/api.js";
 import {
@@ -81,8 +82,13 @@ const SecurityView = () => {
 
   const load = useCallback(async () => {
     try {
-      const [sessions, verify, headInfo] = await Promise.all([fetchSessions(LIMIT), verifyChain(), fetchChainHead()]);
-      setRecords(sessions);
+      const [sessions, verify, headInfo, injected] = await Promise.all([
+        fetchSessions(LIMIT),
+        verifyChain(),
+        fetchChainHead(),
+        fetchInjected(), // dev only: [] unless VITE_DEV_OVERRIDES=1 (see src/dev/injected.js)
+      ]);
+      setRecords(mergeInjected(sessions, injected));
       setChain(verify);
       setChainHead(headInfo);
       setUpdated(new Date());

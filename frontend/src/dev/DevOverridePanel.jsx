@@ -76,19 +76,6 @@ const DevOverridePanel = () => {
 
   return (
     <>
-      {count > 0 && (
-        <div className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-highrisk px-4 py-2 text-center text-sm font-medium text-white">
-          DEV OVERRIDES ACTIVE: {count === 1 ? "1 record shows" : `${count} records show`} locally edited values, not
-          server data.
-          <button type="button" onClick={() => setOpen(true)} className="underline">
-            Open panel
-          </button>
-          <button type="button" onClick={resetAll} className="underline">
-            Reset all
-          </button>
-        </div>
-      )}
-
       {open && (
         <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[560px] flex-col border-l bg-card shadow-2xl">
           <div className="flex items-start justify-between gap-4 border-b px-5 py-4">

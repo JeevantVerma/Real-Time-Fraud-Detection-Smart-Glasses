@@ -35,7 +35,7 @@
 <div class="warn">DEV ONLY: verdicts sent from here are SIMULATED. They never reach the analysis server or its audit log.</div>
 <main>
   <h1>Verdict injector</h1>
-  <p class="sub">Pushes a hand-made verdict to every wearer app connected to this gateway. The app marks it SIMULATED.</p>
+  <p class="sub">Pushes a hand-made verdict to every wearer app connected to this gateway. It appears in the app like any other verdict.</p>
 
   <div class="card">
     <h2>Quick presets (sent immediately)</h2>
@@ -74,7 +74,7 @@
         <select id="threat_type"><option value="phone">Phone number</option><option value="domain">Link / domain</option><option value="document_hash">Document</option></select></div>
       <div class="row"><label for="threat_severity">Severity</label>
         <select id="threat_severity"><option>high</option><option>medium</option><option>low</option></select></div>
-      <div class="row"><label for="threat_note">Note</label><input type="text" id="threat_note" maxlength="200" placeholder="Simulated indicator (dev injector)"></div>
+      <div class="row"><label for="threat_note">Note</label><input type="text" id="threat_note" maxlength="200" placeholder="Optional"></div>
     </div>
     <div class="row"><label>Offline</label>
       <span class="check"><input type="checkbox" id="offline"> <label for="offline">Glasses-only verdict</label></span></div>
