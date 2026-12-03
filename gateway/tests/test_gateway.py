@@ -92,7 +92,7 @@ class EdgeAuthTests(unittest.TestCase):
             self.assertEqual(c.get("/edge/ping", headers={"X-Device-Token": "wrong"}).status_code, 401)
             self.assertEqual(c.post("/edge/cycle", files=cycle_parts()).status_code, 401)
             self.assertFalse(c.get("/app/status").json()["glasses_connected"])
-            self.assertEqual(c.get("/edge/ping", headers=EDGE).json(), {"ok": True})
+            self.assertEqual(c.get("/edge/ping", headers=EDGE).json(), {"ok": True, "scenario": None})
             self.assertTrue(c.get("/app/status").json()["glasses_connected"])
 
     def test_missing_token_refuses_to_start(self):
@@ -266,6 +266,15 @@ class OfflineTests(unittest.TestCase):
 
 
 class AppInterfaceTests(unittest.TestCase):
+    def test_glasses_learn_the_scenario(self):
+        # The glasses read the scenario from /edge/ping and every cycle reply, so in person
+        # they can capture the face and then the ID card in the same cycle.
+        with make_client(StubServer()) as c:
+            c.post("/app/session", json={"scenario": "in_person"})
+            self.assertEqual(c.get("/edge/ping", headers=EDGE).json()["scenario"], "in_person")
+            r = c.post("/edge/cycle", headers=EDGE, files=cycle_parts())
+            self.assertEqual(r.json()["scenario"], "in_person")
+
     def test_session_and_stream(self):
         with make_client(StubServer()) as c:
             s = c.post("/app/session", json={"scenario": "voice_call"}).json()

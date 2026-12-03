@@ -196,7 +196,8 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
     # ---- glasses interface -------------------------------------------------
     @app.get("/edge/ping")
     async def edge_ping():
-        return {"ok": True}
+        # The scenario tells the glasses what to capture (in person: face, then the ID card).
+        return {"ok": True, "scenario": state.session["scenario"] if state.session else None}
 
     @app.post("/edge/cycle")
     async def edge_cycle(
@@ -338,6 +339,7 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
             "recommended_action": event["recommended_action"],
             "offline": event["offline"],
             "id": event["id"],
+            "scenario": state.session["scenario"] if state.session else None,
         }
 
     # ---- the built wearer app ----------------------------------------------

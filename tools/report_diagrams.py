@@ -140,7 +140,7 @@ def sequence_in_person():
     steps = [
         ("emp", "gw", "select 'in person'", "built"),
         ("gl", "gl", "capture visitor's face (JPEG)", "built"),
-        ("gl", "gl", "hold BOOT: capture ID card (JPEG)", "built"),
+        ("gl", "gl", "LED lit 3 s: wearer holds up ID; capture ID card (JPEG)", "wip"),
         ("gl", "gw", "/edge/cycle: face JPEG + id_document", "wip"),
         ("gw", "mod", "/document-check (ID) and /face-to-id-sync (face, ID), in parallel", "built"),
         ("mod", "fus", "doc_authenticity, face_id_match", "built"),
@@ -162,8 +162,8 @@ def sequence_in_person():
         else:
             arrow(ax, (X[a], y), (X[b], y), text, color=color, ls=ls, toff=(0, 0.2), fs=8)
         y -= 0.85
-    ax.text(10.0, 0.25, "Green solid: built & verified.  Orange dashed: being built (the glasses do not yet send "
-            "the ID photo; the gateway and server path is built and tested).", ha="center", fontsize=8.3,
+    ax.text(10.0, 0.25, "Green solid: built & verified.  Orange dashed: built 4 Dec, not yet run on the glasses "
+            "(gateway and server path built and tested).", ha="center", fontsize=8.3,
             style="italic")
     save(fig, "fig_sequence_in_person.png")
 

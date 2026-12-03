@@ -11,6 +11,14 @@
 #include <cstring>
 
 static const char *BOUNDARY = "----GlassesEdgeBoundary9xQ2k7";
+static bool inPerson = false;  // from the gateway's last answer
+
+bool gatewayInPerson() { return inPerson; }
+
+static void noteScenario(JsonDocument &doc) {
+  // Absent (older gateway) or null (no session) both mean "not in person".
+  inPerson = doc["scenario"].is<const char *>() && strcmp(doc["scenario"].as<const char *>(), "in_person") == 0;
+}
 
 namespace {
 
@@ -55,7 +63,7 @@ void wavHeader(uint8_t *h, uint32_t dataSize, uint32_t rate) {
 }  // namespace
 
 GatewayResult postEdgeCycle(const VoiceFeatures &f, const VoiceScore &s, const EdgeImage *image,
-                            const int16_t *pcm, size_t pcmCount) {
+                            const int16_t *pcm, size_t pcmCount, const EdgeImage *idImage) {
   GatewayResult result;
   static String verdictBuf, riskBuf;  // kept alive after return, per gateway.h
   if (!WiFi.isConnected()) return result;
@@ -66,7 +74,7 @@ GatewayResult postEdgeCycle(const VoiceFeatures &f, const VoiceScore &s, const E
                 num(f.centroidStd) + ",\"energy_variance\":" + num(f.energyVariance) + ",\"rms\":" + num(f.rms) +
                 ",\"device_liveness_score\":" + (s.speech ? num(s.liveness) : String("null")) + "}";
   }
-  size_t cap = 2048 + voiceJson.length() + (image ? image->len : 0);
+  size_t cap = 2048 + voiceJson.length() + (image ? image->len : 0) + (idImage ? idImage->len : 0);
 #ifdef EDGE_SEND_RAW_AUDIO
   cap += 44 + pcmCount * sizeof(int16_t);
 #endif
@@ -92,6 +100,10 @@ GatewayResult postEdgeCycle(const VoiceFeatures &f, const VoiceScore &s, const E
           body.put(String("\r\n")) && body.put(field("kind", image->kind)) &&
           body.put(field("sharpness", num(image->sharpness))) && body.put(field("brightness", num(image->brightness)));
   }
+  if (idImage && idImage->jpg && idImage->len) {
+    ok &= body.put(partHeader("id_document", "id.jpg", "image/jpeg")) && body.put(idImage->jpg, idImage->len) &&
+          body.put(String("\r\n"));
+  }
   ok &= body.put(String("--") + BOUNDARY + "--\r\n");
   if (!ok) {
     Serial.println("[gateway] body overflow");
@@ -113,6 +125,7 @@ GatewayResult postEdgeCycle(const VoiceFeatures &f, const VoiceScore &s, const E
     if (code == 200) {
       JsonDocument doc;
       if (!deserializeJson(doc, http.getString()) && !doc["verdict"].isNull()) {
+        noteScenario(doc);
         verdictBuf = doc["verdict"].as<const char *>();
         riskBuf = doc["risk_level"].isNull() ? "" : doc["risk_level"].as<const char *>();
         result.ok = true;
@@ -137,6 +150,10 @@ bool pingGateway() {
   http.addHeader("X-Device-Token", DEVICE_TOKEN);
   http.setTimeout(5000);
   const int code = http.GET();
+  if (code == 200) {
+    JsonDocument doc;
+    if (!deserializeJson(doc, http.getString())) noteScenario(doc);
+  }
   http.end();
   return code == 200;
 }

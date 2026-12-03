@@ -22,6 +22,8 @@
 #include <WiFi.h>
 
 #include <cmath>
+#include <cstring>
+#include <esp_heap_caps.h>
 
 #include "api.h"
 #include "config.h"
@@ -42,6 +44,7 @@
 // XIAO's BOOT button (GPIO 0, active low) is free once booted: hold it while
 // the photo is taken to check a document instead of a face.
 #define MODE_BUTTON_PIN 0
+#define ID_CUE_MS 3000  // in person: steady LED while the wearer holds up the ID card
 
 // Set by the camera init task. esp_camera_init() was seen to hang forever on
 // this board's OV3660 sensor in August (SCCB probe never returned), so init
@@ -132,17 +135,20 @@ static void gatewayCycle(const int16_t *samples, size_t count) {
   if (s.speech) Serial.printf("[edge] on-device voice liveness=%.4f\n", s.liveness);
   else Serial.println("[edge] no speech in this clip — voice not scored");
 
-  EdgeImage image;
-  bool haveImage = false;
+  EdgeImage image, idImage;
+  bool haveImage = false, haveId = false;
+  uint8_t *faceCopy = nullptr;  // in person: the face is copied out before the camera takes the ID
 #ifdef ENABLE_CAMERA
+  pingGateway();  // refreshes the scenario chosen in the wearer app
+  const bool inPerson = camReady && gatewayInPerson();
   if (camReady) {
-    const bool docMode = digitalRead(MODE_BUTTON_PIN) == LOW;
+    const bool docMode = !inPerson && digitalRead(MODE_BUTTON_PIN) == LOW;
     if (captureJpeg(&image.jpg, &image.len)) {
       const uint32_t t1 = millis();
       const ImageQuality q = assessImage(image.jpg, image.len);
-      Serial.printf("[edge] image %u B, quality in %lu ms: sharpness=%.1f brightness=%.1f -> %s\n",
-                    (unsigned)image.len, (unsigned long)(millis() - t1), q.sharpness, q.brightness,
-                    q.usable ? "send" : "skip");
+      Serial.printf("[edge] %s %u B, quality in %lu ms: sharpness=%.1f brightness=%.1f -> %s\n",
+                    inPerson ? "face" : "image", (unsigned)image.len, (unsigned long)(millis() - t1), q.sharpness,
+                    q.brightness, q.usable ? "send" : "skip");
       if (q.usable) {
         image.kind = docMode ? "document" : "face";
         image.sharpness = q.sharpness;
@@ -150,11 +156,49 @@ static void gatewayCycle(const int16_t *samples, size_t count) {
         haveImage = true;
       }
     }
+    if (inPerson) {
+      // In person: the face first, then the ID card in the same cycle, so the document check
+      // and face-to-ID compare credentials presented in this interaction only. The face is
+      // copied to PSRAM (the camera has one frame buffer) and freed at the end of the cycle.
+      if (haveImage) {
+        faceCopy = (uint8_t *)heap_caps_malloc(image.len, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (faceCopy) {
+          memcpy(faceCopy, image.jpg, image.len);
+          image.jpg = faceCopy;
+        } else {
+          haveImage = false;
+        }
+      }
+      releaseFrame();
+      Serial.printf("[edge] in person: hold the ID card in front of the glasses (LED on, %d ms)\n", ID_CUE_MS);
+      digitalWrite(ALERT_LED_PIN, HIGH);  // steady light = show the ID now
+      delay(ID_CUE_MS);
+      digitalWrite(ALERT_LED_PIN, LOW);
+      if (captureJpeg(&idImage.jpg, &idImage.len)) {
+        const ImageQuality q = assessImage(idImage.jpg, idImage.len);
+        Serial.printf("[edge] ID %u B: sharpness=%.1f brightness=%.1f -> %s\n", (unsigned)idImage.len, q.sharpness,
+                      q.brightness, q.usable ? "send" : "skip");
+        if (q.usable) {
+          idImage.kind = "document";
+          haveId = true;
+        }
+      }
+    }
   }
 #endif
-  const GatewayResult r = postEdgeCycle(f, s, haveImage ? &image : nullptr, samples, count);
+#if defined(ENABLE_CAMERA) && !defined(IN_PERSON_SEND_VOICE)
+  // In person the visitor is physically present and the threat is a forged ID, so the checks
+  // are the ID and the face match; the voice is not sent (define IN_PERSON_SEND_VOICE to send it).
+  VoiceFeatures sendF = f;
+  if (inPerson) sendF.ok = false;
+#else
+  const VoiceFeatures &sendF = f;
+#endif
+  const GatewayResult r = postEdgeCycle(sendF, s, haveImage ? &image : nullptr, samples, count,
+                                        haveId ? &idImage : nullptr);
 #ifdef ENABLE_CAMERA
   releaseFrame();  // the frame never outlives this cycle
+  if (faceCopy) free(faceCopy);
 #endif
   Serial.printf("[edge] cycle took %lu ms\n", (unsigned long)(millis() - t0));
   if (r.ok) {

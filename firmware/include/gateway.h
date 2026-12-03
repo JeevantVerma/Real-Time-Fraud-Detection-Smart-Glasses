@@ -27,11 +27,17 @@ struct EdgeImage {
   float brightness = 0;
 };
 
-// pcm/pcmCount are used only with EDGE_SEND_RAW_AUDIO. image may be null.
+// pcm/pcmCount are used only with EDGE_SEND_RAW_AUDIO. image may be null. idImage (may be null)
+// is the ID card photographed in the same cycle (in person): the gateway sends it to the
+// document check and, with the face image, to face-to-ID matching. f.ok == false sends no voice.
 GatewayResult postEdgeCycle(const VoiceFeatures &f, const VoiceScore &s, const EdgeImage *image,
-                            const int16_t *pcm, size_t pcmCount);
+                            const int16_t *pcm, size_t pcmCount, const EdgeImage *idImage = nullptr);
 
-// GET /edge/ping — true if the gateway answers.
+// True when the wearer app's current session is 'in person'. Learned from /edge/ping and
+// from every /edge/cycle reply (older gateways do not send it: then always false).
+bool gatewayInPerson();
+
+// GET /edge/ping — true if the gateway answers; also refreshes gatewayInPerson().
 bool pingGateway();
 
 #endif

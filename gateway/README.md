@@ -100,7 +100,7 @@ Only `config.example.env` is committed; `.env` is git-ignored. Real environment 
 
 Every request needs the `X-Device-Token` header; otherwise the answer is `401`, and the body is not read.
 
-`GET /edge/ping` → `{"ok": true}`
+`GET /edge/ping` → `{"ok": true, "scenario": "in_person"}` (`scenario` is the wearer app's current session, or `null`; it is also returned with every `/edge/cycle` verdict). When it is `in_person`, the glasses take the face, light the LED for 3 s while the wearer holds up the ID card, take the ID, and send both in one cycle.
 
 `POST /edge/cycle` (multipart, every part optional, at most 8 MB in total):
 
