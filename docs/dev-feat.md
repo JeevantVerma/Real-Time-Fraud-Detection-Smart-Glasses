@@ -1,6 +1,12 @@
 # Dev-only verdict tools (testing UI states)
 
-## Quick start
+## Quick start: one laptop
+
+Everything on one Windows laptop. For testing with phones over a hotspot, see
+[Phone testing](#phone-testing-over-a-hotspot) below.
+
+Each step is marked **(first time only)** or **(always)**. After the first time, do only the
+**(always)** steps.
 
 Follow the steps in order. Every command block starts from the **repo folder**, so you can copy it
 as it is. Replace `C:\path\to\Real-Time-Fraud-Detection-Smart-Glasses` with where you cloned the repo.
@@ -10,16 +16,20 @@ instead, `python` instead of `.venv\Scripts\python.exe`, `cp` instead of `copy`,
 
 You'll use up to **3 terminals**: backend, gateway, dashboard. Keep each one open while it runs.
 
-### Step 0: Get the code (once)
+### Step 0: Get the code
+
+**(first time only)** After that, run `git pull` on this branch to get updates.
 
 ```powershell
 cd C:\path\to\Real-Time-Fraud-Detection-Smart-Glasses
 git fetch
-git checkout dev-verdict-overrides
+git checkout dev-feats
 git pull
 ```
 
-### Step 1: Set up the backend (once)
+### Step 1: Set up the backend
+
+**(first time only)**
 
 *Skip Steps 1 and 2 if you're using a teammate's backend, or only testing the verdict injector.*
 
@@ -32,6 +42,8 @@ python -m venv .venv
 
 ### Step 2: Start the backend (terminal 1)
 
+**(always)**
+
 ```powershell
 cd C:\path\to\Real-Time-Fraud-Detection-Smart-Glasses
 cd backend
@@ -42,7 +54,9 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 Check it: open http://localhost:8000 in a browser. You should see a short JSON message.
 Leave this terminal open.
 
-### Step 3: Set up the gateway (once)
+### Step 3: Set up the gateway
+
+**(first time only)**
 
 ```powershell
 cd C:\path\to\Real-Time-Fraud-Detection-Smart-Glasses
@@ -61,7 +75,9 @@ In the `.env` that opens, set these and save:
   `http://<backend-laptop-ip>:8000`
 - `SERVER_API_KEY=` the backend's `FDS_API_KEY`, or leave it empty if the backend has none
 
-### Step 4: Build the wearer app (once, and after every change to it)
+### Step 4: Build the wearer app
+
+**(first time only)**, and again after every change to `wearer-app/` (yours or from `git pull`).
 
 ```powershell
 cd C:\path\to\Real-Time-Fraud-Detection-Smart-Glasses
@@ -71,6 +87,8 @@ npm run build
 ```
 
 ### Step 5: Start the gateway (terminal 2)
+
+**(always)**
 
 ```powershell
 cd C:\path\to\Real-Time-Fraud-Detection-Smart-Glasses
@@ -82,6 +100,8 @@ It prints `gateway on http://0.0.0.0:8080 -> server ...`. Leave this terminal op
 
 ### Step 6: Open the wearer app
 
+**(always)**
+
 - On the same machine: open http://localhost:8080
 - On another device on the same network/hotspot: open `http://<gateway-ip>:8080`, then in the app
   tap **Settings** and set the gateway address to `http://<gateway-ip>:8080`
@@ -92,6 +112,8 @@ Tap the **Live** tab. The top bar shows Gateway (green), Server (green if the ba
 Glasses (red until glasses connect, which is fine).
 
 ### Step 7: Turn on the dev feature (verdict injector)
+
+**(first time only)** `DEV_FEAT=1` stays in `.env` until you change it.
 
 1. In terminal 2, press **Ctrl+C** to stop the gateway.
 2. Open the gateway settings:
@@ -112,9 +134,13 @@ Glasses (red until glasses connect, which is fine).
 
 ### Step 8: Push your own verdicts to the app
 
+**(always)**
+
 1. On any phone or laptop on the same network, open `http://<gateway-ip>:8080/dev`
    (or http://localhost:8080/dev on the gateway machine).
-2. Press a **Quick preset** (for example **High risk**). It's sent straight away.
+2. Under **Video call**, **Voice call** or **In person**, press a preset (for example
+   **High risk: deepfake**). It's sent straight away with new random values each time, and the line
+   under the presets shows what was sent. See [The presets](#the-presets) for the full list.
 3. Or fill in **Custom verdict** (verdict, scenario, scores, threat match, offline, action text) and
    press **Send to app**.
 4. Look at the wearer app: the verdict appears like any other verdict (nothing marks it as injected).
@@ -122,6 +148,8 @@ Glasses (red until glasses connect, which is fine).
    made on the `/dev` page.
 
 ### Step 9: Override what the dashboard shows (optional, terminal 3)
+
+**(optional)** Part 1 is **first time only**; parts 2 to 5 are **always**.
 
 This changes only what the dashboard's Security page displays, in your browser only.
 
@@ -154,6 +182,8 @@ This changes only what the dashboard's Security page displays, in your browser o
 
 ### Step 10: Turn everything off
 
+**(always)** when you finish.
+
 1. Dashboard: press **Ctrl+C** in terminal 3, then close that terminal (so `VITE_DEV_OVERRIDES`
    is gone).
 2. Gateway: press **Ctrl+C** in terminal 2, then turn the injector off:
@@ -166,6 +196,187 @@ This changes only what the dashboard's Security page displays, in your browser o
 3. Backend: press **Ctrl+C** in terminal 1.
 
 Always do this before filming the demo or taking official screenshots.
+
+---
+
+## Phone testing over a hotspot
+
+Three devices, all joined to **the same hotspot**:
+
+| Device | Who | What runs on it |
+|---|---|---|
+| **Gateway phone** | you | Termux running the gateway; the wearer app in Chrome (if you want to watch it) |
+| **Backend laptop** | Jeevant | the backend (analysis server) |
+| **Injector phone** | a teammate | Chrome open on the gateway's `/dev` page, to push verdicts |
+| Dashboard laptop (optional) | anyone | the dashboard, to see the verdicts on the Security page |
+
+The injector doesn't need the backend at all; the backend is there so the app's Server light is green
+and so real glasses cycles and the dashboard work.
+
+Each step is marked **(first time only)** or **(always)**.
+
+### P1: Hotspot
+
+**(always)**
+
+1. Turn on a phone's hotspot (any one of the phones; the gateway phone works well). If the glasses
+   will join too, set the band to **2.4 GHz** (the ESP32 can't see 5 GHz).
+2. Connect every device to it: the gateway phone (unless it *is* the hotspot), Jeevant's laptop, the
+   teammate's phone, and the dashboard laptop if used.
+3. On laptops, turn off any VPN (e.g. Cloudflare WARP).
+
+### P2: Backend on Jeevant's laptop
+
+**(always)** Jeevant runs:
+
+```powershell
+cd C:\path\to\Real-Time-Fraud-Detection-Smart-Glasses
+cd backend
+.venv\Scripts\activate
+uvicorn app:app --host 0.0.0.0 --port 8000
+```
+
+Then he:
+
+1. Checks it listens on all addresses: `netstat -an | findstr ":8000"` should show `0.0.0.0:8000`.
+2. Finds his laptop's IP on the hotspot with `ipconfig` (the Wi-Fi adapter's IPv4 address). This is
+   `<backend-ip>`.
+3. **(first time only)** If the network is "Public", allows port 8000 through the Windows Firewall
+   (an admin PowerShell, run by the laptop's owner):
+   ```powershell
+   New-NetFirewallRule -DisplayName "FraudDetection Backend 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow
+   ```
+
+Check from another device on the hotspot: open `http://<backend-ip>:8000` in a browser. You should see
+a short JSON message.
+
+### P3: Set up the gateway phone (Termux)
+
+**(first time only)**
+
+1. Install **Termux from F-Droid** (not the Play Store build).
+2. In Termux:
+   ```bash
+   pkg upgrade -y
+   pkg install -y python git nodejs rust binutils
+   ```
+   Keep the default answer if `pkg upgrade` asks about config files.
+3. Get the code (the repo is private: use your GitHub username and a **personal access token** with
+   `repo` scope as the password, not your account password):
+   ```bash
+   cd ~
+   git clone https://github.com/YuvanshPathak/Real-Time-Fraud-Detection-Smart-Glasses.git
+   cd ~/Real-Time-Fraud-Detection-Smart-Glasses
+   git checkout dev-feats
+   ```
+   **Already have Jeevant's repo cloned on the phone?** Add this fork instead of cloning again:
+   ```bash
+   cd ~/Real-Time-Fraud-Detection-Smart-Glasses
+   git remote add yuvansh https://github.com/YuvanshPathak/Real-Time-Fraud-Detection-Smart-Glasses.git
+   git fetch yuvansh
+   git checkout -b dev-feats yuvansh/dev-feats
+   ```
+4. Install the gateway's packages (building `pydantic-core` takes a while on a phone):
+   ```bash
+   cd ~/Real-Time-Fraud-Detection-Smart-Glasses/gateway
+   export ANDROID_API_LEVEL=$(getprop ro.build.version.sdk)
+   pip install -r requirements.txt
+   ```
+5. Build the wearer app:
+   ```bash
+   cd ~/Real-Time-Fraud-Detection-Smart-Glasses/wearer-app
+   npm install
+   npm run build
+   ```
+6. Create the gateway settings:
+   ```bash
+   cd ~/Real-Time-Fraud-Detection-Smart-Glasses/gateway
+   cp config.example.env .env
+   python -c "import secrets; print(secrets.token_urlsafe(24))"
+   nano .env
+   ```
+   Set these, then save (**Ctrl+O**, **Enter**) and exit (**Ctrl+X**):
+   - `SERVER_URL=http://<backend-ip>:8000` (Jeevant's laptop, from P2)
+   - `DEVICE_TOKEN=` the random string the previous command printed
+   - `HOST=0.0.0.0` and `PORT=8080` (already the defaults)
+   - `DEV_FEAT=1`
+
+### P4: Start the gateway on the phone
+
+**(always)**
+
+```bash
+cd ~/Real-Time-Fraud-Detection-Smart-Glasses
+git pull
+cd gateway
+python main.py
+```
+
+- If `git pull` brought changes to `wearer-app/`, rebuild first: `cd ../wearer-app && npm run build && cd ../gateway`.
+- If Jeevant's IP changed since last time, update `SERVER_URL` in `.env` (`nano .env`) before starting.
+- Pull down the Termux notification and tap **Acquire wakelock**, so Android doesn't stop the gateway
+  when the screen turns off.
+- Find the phone's IP on the hotspot: open a second Termux session (swipe from the left edge, **New
+  session**) and run `ifconfig`. Use the `inet` address of `wlan0`, or of `ap0` if this phone is the
+  hotspot. This is `<gateway-ip>`.
+
+### P5: Open the wearer app
+
+**(always)**
+
+- On the gateway phone itself: open **http://localhost:8080** in Chrome.
+- On any other device: open `http://<gateway-ip>:8080`, then in the app tap **Settings** and set the
+  gateway address to `http://<gateway-ip>:8080`.
+
+Go to the **Live** tab. Gateway and Server should be green (Server needs Jeevant's backend from P2).
+Glasses stays red unless the glasses are on, which is fine.
+
+### P6: Inject from the teammate's phone
+
+**(always)**
+
+1. On the teammate's phone (on the same hotspot), open **`http://<gateway-ip>:8080/dev`** in Chrome.
+2. Press presets under **Video call**, **Voice call** or **In person**, or use **Custom verdict**.
+3. Watch the verdicts arrive on the wearer app (P5).
+4. When finished, press **Remove all simulated verdicts from history**.
+
+### P7: Dashboard (optional, any laptop on the hotspot)
+
+1. **(first time only)** Set up the dashboard as in Step 9, part 1, with
+   `VITE_API_URL=http://<backend-ip>:8000` in `frontend/.env.local`.
+2. **(always)** Start it, pointing at Jeevant's backend and your phone's gateway:
+   ```powershell
+   cd C:\path\to\Real-Time-Fraud-Detection-Smart-Glasses
+   cd frontend
+   $env:VITE_DEV_OVERRIDES = '1'; $env:VITE_DEV_GATEWAY_URL = 'http://<gateway-ip>:8080'; npm run dev
+   ```
+3. Open http://localhost:5173/#security. Injected verdicts show up on the next refresh (15 seconds,
+   or press **Refresh**).
+
+### P8: Turn it off
+
+**(always)** when you finish.
+
+1. Teammate: close the `/dev` page.
+2. Gateway phone: press **Ctrl+C** in Termux (on the Termux keyboard row: **CTRL**, then **c**), then
+   release the wakelock from the Termux notification. Before a demo, also set `DEV_FEAT=0` in
+   `gateway/.env` (`nano .env`).
+3. Jeevant: press **Ctrl+C** in the backend terminal.
+4. Dashboard laptop: **Ctrl+C**, then close that terminal.
+
+### Phone troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `/dev` doesn't open on the teammate's phone | Both phones on the same hotspot? Right `<gateway-ip>` (it changes between sessions)? Gateway still running in Termux? |
+| App shows **Server** red | `SERVER_URL` in the phone's `.env` must be Jeevant's current IP; his backend must run with `--host 0.0.0.0`; firewall rule (P2); VPN off on his laptop |
+| Verdicts stop arriving after the phone screen turns off | Acquire the Termux wakelock; keep Chrome's battery setting unrestricted |
+| App on the phone stops updating after switching apps | Come back to the tab and reload it |
+| `git clone` asks for a password and fails | Use a GitHub personal access token as the password |
+| `pip install` fails building `pydantic-core` | `pkg install rust binutils`, run the `export ANDROID_API_LEVEL=...` line, and try again |
+| Node says `CANNOT LINK EXECUTABLE` | Run `pkg upgrade -y` |
+
+---
 
 ### Seeing your code changes
 
@@ -249,7 +460,7 @@ only**, and **never touch the backend, its session log or the audit hash chain**
 | **Verdict injector** (gateway) | Wearer app (live card, detail, history, notification), and the dashboard Security page when its dev switch is on | Any device on the same network/hotspot | `DEV_FEAT=1` in `gateway/.env` |
 | **Override panel** (dashboard) | Dashboard → Security page | Only the browser it's opened in | `VITE_DEV_OVERRIDES=1` when running `npm run dev` |
 
-Branch: `dev-verdict-overrides` (not for `main`, the demo video or the report).
+Branch: `dev-feats` (not for `main`, the demo video or the report).
 
 ---
 
@@ -273,7 +484,7 @@ It's what `gateway/tools/fake_glasses.py` does, but with a web page and any valu
 On whichever machine runs the gateway (the phone in Termux, or a laptop):
 
 ```bash
-git fetch && git checkout dev-verdict-overrides && git pull
+git fetch && git checkout dev-feats && git pull
 cd wearer-app && npm install && npm run build && cd ..
 ```
 
@@ -294,14 +505,47 @@ Start the gateway as usual (`cd gateway && python main.py`). You should see:
 2. From any phone or laptop on the same network/hotspot, open **`http://<gateway-ip>:8080/dev`**.
    On the gateway device itself, `http://localhost:8080/dev` works too.
 3. Either:
-   - press a **Quick preset** (Trusted, Secondary check, High risk, Insufficient,
-     High risk + known-bad number, Offline), which sends immediately, or
+   - press a preset under **Video call**, **Voice call** or **In person** (see the list below),
+     which sends immediately with new random values, or
    - fill in **Custom verdict**: verdict, scenario, tick and slide the scores you want (overall risk,
      voice, face, document, face-to-ID), optional known-bad match (type, severity, note), offline
      flag, and your own action text, then press **Send to app**.
 4. The verdict appears in the app straight away, with a notification and vibration if those are on.
 5. **Remove all simulated verdicts from history** takes them out of the gateway's history and off the
    app screen. Verdicts from the real glasses are kept.
+
+### The presets
+
+Each scenario has its own presets, using the checks that scenario needs (the backend's
+`SCENARIO_REQUIREMENTS`). Every press draws new random values inside the range for that result.
+
+| Video call (voice + face) | Voice call (voice) | In person (ID document + face-to-ID) |
+|---|---|---|
+| Trusted: both genuine | Trusted: voice genuine | Trusted: both genuine |
+| Secondary check: one of the two suspicious | Secondary check: voice suspicious | Secondary check: one of the two suspicious |
+| High risk: deepfake (both fake) | High risk: synthetic voice | High risk: forged ID (document fake) |
+| High risk: fake face only | High risk: known-bad number (voice genuine) | High risk: face doesn't match ID |
+| High risk: known-bad link (both genuine) | Insufficient: no speech (no scores) | High risk: known-bad document (both genuine) |
+| Insufficient: no face (voice only) | Offline (glasses only) | Insufficient: no face match (document only) |
+| Offline (glasses only) | | |
+
+**Ranges** (the backend's thresholds in `backend/utils/scoring.py`):
+
+| | Range used |
+|---|---|
+| Check score: genuine / suspicious / fake | 72–97% / 40–60% / 4–30% |
+| Overall risk: Trusted / Secondary / High risk | 3–21% / 30–60% / 70–96% |
+| Insufficient | no overall risk |
+
+- The overall risk follows the scores (about 100% minus their average). When that lands outside the
+  verdict's range (for example one failing check is enough for High risk), a random value inside the
+  range is used instead.
+- Values stay at least 3 points away from the cut-offs (35% and 65% for checks, 25% and 65% for risk),
+  so a preset never lands on an ambiguous result.
+- **Offline** picks Trusted, Secondary or High risk at random, and sets the risk to 100% minus the
+  voice score, like the gateway's real offline rule.
+- **Known-bad** presets show the fictional seed indicator for that type (phone `ti-001`,
+  domain `ti-003`) with high severity.
 
 Find `<gateway-ip>` with `ifconfig` in Termux (the hotspot interface, often `ap0` or `wlan0`) or
 `ipconfig` on Windows.
