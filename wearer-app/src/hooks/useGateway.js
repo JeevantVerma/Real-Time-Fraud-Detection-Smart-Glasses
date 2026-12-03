@@ -17,6 +17,7 @@ export function useGateway(baseUrl, onVerdict) {
   const [latest, setLatest] = useState(null)
   const [liveEvents, setLiveEvents] = useState([])
   const onVerdictRef = useRef(onVerdict)
+  const reconnectNowRef = useRef(null)
 
   useEffect(() => {
     onVerdictRef.current = onVerdict
@@ -65,9 +66,22 @@ export function useGateway(baseUrl, onVerdict) {
       ws.onerror = () => ws.close()
     }
 
+    // Used when the app comes back to the screen: reconnect now instead of waiting for the timer,
+    // and replace a socket that Android may have silently left half-dead.
+    reconnectNowRef.current = () => {
+      if (closed) return
+      clearTimeout(timer)
+      if (ws) {
+        ws.onclose = null
+        ws.close()
+      }
+      connect()
+    }
+
     setStream('connecting')
     connect()
     return () => {
+      reconnectNowRef.current = null
       closed = true
       clearTimeout(timer)
       if (ws) {
@@ -109,6 +123,44 @@ export function useGateway(baseUrl, onVerdict) {
       .catch(() => {})
     return () => {
       cancelled = true
+    }
+  }, [baseUrl])
+
+  // Coming back to the app (switching tabs/apps, unlocking the phone): Android pauses the page's
+  // WebSocket while it is in the background, so verdicts sent meanwhile never arrive. Fetch what the
+  // gateway has and merge it in, without notifying again for verdicts that happened while away.
+  useEffect(() => {
+    let cancelled = false
+    const catchUp = async () => {
+      try {
+        const missed = await getHistory(baseUrl, 50)
+        if (cancelled || !missed.length) return
+        setLiveEvents((prev) => {
+          const byId = new Map(prev.map((v) => [v.id, v]))
+          for (const v of missed) if (!byId.has(v.id)) byId.set(v.id, v)
+          return [...byId.values()]
+            .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+            .slice(0, 50)
+        })
+        setLatest((cur) => (!cur || new Date(missed[0].timestamp) > new Date(cur.timestamp) ? missed[0] : cur))
+      } catch {
+        /* the status poll already shows when the gateway is unreachable */
+      }
+    }
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') {
+        reconnectNowRef.current?.()
+        catchUp()
+      }
+    }
+    document.addEventListener('visibilitychange', onReturn)
+    window.addEventListener('focus', onReturn)
+    window.addEventListener('pageshow', onReturn)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onReturn)
+      window.removeEventListener('focus', onReturn)
+      window.removeEventListener('pageshow', onReturn)
     }
   }, [baseUrl])
 
