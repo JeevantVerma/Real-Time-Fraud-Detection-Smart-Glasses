@@ -37,6 +37,17 @@ PRESETS = {
                    "rms": 0.10, "device_liveness_score": 0.6},
     "silent": {"high_frequency_ratio": 0.0001, "spectral_centroid_std": 20.0, "energy_variance": 0.0001,
                "rms": 0.005, "device_liveness_score": None},
+    # Median features of real glasses recordings (3 Dec, video-call scenario): a genuine caller,
+    # and an AI-avatar voice played from a laptop. For the backend's opt-in adapted voice model
+    # (FDS_MODEL_SET=adapted). The deployed default model scores both as genuine (0.89 / 0.84) -
+    # the measured failure that the adapted model fixes (0.81 / 0.37). device_liveness_score is
+    # the on-device (default) model's output for the same features.
+    "glasses_genuine": {"high_frequency_ratio": 0.0000516701, "spectral_centroid_std": 214.7,
+                        "energy_variance": 0.0168057, "rms": 0.12, "device_liveness_score": 0.89},
+    "glasses_ai": {"high_frequency_ratio": 0.000209283, "spectral_centroid_std": 437.745,
+                   "energy_variance": 0.0141555, "rms": 0.12, "device_liveness_score": 0.84},
+    "glasses_borderline": {"high_frequency_ratio": 0.0000925901, "spectral_centroid_std": 288.966,
+                           "energy_variance": 0.0156451, "rms": 0.10, "device_liveness_score": 0.87},
 }
 
 

@@ -21,6 +21,8 @@
 #include <Arduino.h>
 #include <WiFi.h>
 
+#include <cmath>
+
 #include "api.h"
 #include "config.h"
 #include "microphone.h"
@@ -356,6 +358,15 @@ void loop() {
 #ifdef ENABLE_CAMERA
   cameraCheck(inputs);
 #endif
+
+  if (std::isnan(inputs.voiceLivenessScore) && std::isnan(inputs.faceLivenessScore) &&
+      std::isnan(inputs.docAuthenticityScore)) {
+    // Nothing was evaluated (no speech, no usable photo): an empty /risk-score body is
+    // rejected (HTTP 422), so skip the call and keep the previous LED state.
+    Serial.println("[loop] nothing evaluated this cycle, no verdict");
+    delay(LOOP_INTERVAL_MS);
+    return;
+  }
 
   RiskScoreResult riskRes = postRiskScore(inputs);
   if (!riskRes.ok) {

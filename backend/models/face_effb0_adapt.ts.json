@@ -1,0 +1,20 @@
+{
+  "input_size": [
+    224,
+    224
+  ],
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "threshold": -0.888459,
+  "method": "Face CNN, adapted (FF++ model fine-tuned on new avatar/real videos, 3 Dec 2026)",
+  "weights": "../runs/face_effb0_adapt/best.pth",
+  "threshold_from": "eval/scores/adapt/face_cnn-adapt__adapt_dev.csv (EER threshold)"
+}

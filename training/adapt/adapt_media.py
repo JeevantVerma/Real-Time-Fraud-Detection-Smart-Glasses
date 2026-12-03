@@ -59,6 +59,7 @@ def prepare(args):
     from utils import face_model, voice_model
     from utils.anti_spoofing import face_features, voice_features
     from mtcnn import MTCNN
+    import scorefile
     ffmpeg, detector = imageio_ffmpeg.get_ffmpeg_exe(), MTCNN()
     (WORK / "crops").mkdir(parents=True, exist_ok=True)
     (WORK / "videos.csv").unlink(missing_ok=True)
@@ -95,6 +96,10 @@ def prepare(args):
         vids = sorted(p for p in Path(folder).iterdir() if p.suffix.lower() in VIDEO_EXT)
         rng.shuffle(vids)
         n_dev = max(1, round(len(vids) / 4)) if len(vids) >= 2 else 0
+        if args.dev:  # dev videos named by hand (chosen by recording type, before any test result)
+            chosen = [v for v in vids if v.name in args.dev]
+            vids = chosen + [v for v in vids if v.name not in args.dev]
+            n_dev = len(chosen)
         to = Path(folder) / "train_only"
         vids += sorted(p for p in to.iterdir() if p.suffix.lower() in VIDEO_EXT) if to.is_dir() else []
         for k, v in enumerate(vids):
@@ -132,6 +137,51 @@ def prepare(args):
             add_voice(a, sr, wav.stem, label, "test", wav.stem.split("_")[0], "media")
         for jpg in sorted((MEDIA / "frames" / label).glob("*.jpg")):
             add_frame(cv2.imread(str(jpg)), jpg.stem, label, "test", jpg.stem.split("_")[0], "media")
+    # ---- extra test: screen-recorded real calls (same capture as the avatar videos), never trained on.
+    # Cut exactly like eval/score_media.py (5-s segments, one mid-segment frame). The old (deployed)
+    # models are scored here too, so old and adapted rows cover the same segments.
+    if args.extra_test_real:
+        old = {k: [] for k in ("voice_heuristic-lr", "face_heuristic-lr", "face_cnn-effb0")}
+        deployed = {}
+        lr_meta = scorefile.read(REPO / "eval/scores/face/face_heuristic-lr__ffpp_c23_val.csv")["meta"]
+        for i, v in enumerate(sorted(p for p in Path(args.extra_test_real).iterdir() if p.suffix.lower() in VIDEO_EXT)):
+            tag = f"call{i + 1}"
+            wav = WORK / "audio" / f"{tag}.wav"
+            wav.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(v), "-vn", "-ac", "1", "-ar", str(SR),
+                            "-sample_fmt", "s16", str(wav)], check=True)
+            a, _ = sf.read(wav, dtype="float64")
+            cap = cv2.VideoCapture(str(v))
+            fps = cap.get(cv2.CAP_PROP_FPS) or 30
+            for k in range(len(a) // (SR * SEG)):
+                sid, x = f"{tag}_{k:03d}", a[k * SR * SEG:(k + 1) * SR * SEG]
+                base = dict(id=sid, label="bonafide", subset="media_call", attack_type="", device="screen_recorded_call", speaker_id="")
+                feats, rms = voice_features(x, SR), float(np.sqrt(np.mean(x ** 2)))
+                d = deployed.setdefault(sid, {})
+                d["voice"] = voice_model.assess(*feats, rms=rms)["voice_liveness_score"]
+                add_voice(x, SR, sid, "bonafide", "test", tag, "media_call")
+                if voice_model.speech_present(feats[1], rms):
+                    old["voice_heuristic-lr"].append(dict(base, score=f"{voice_model.model_score(*feats):.6f}"))
+                cap.set(cv2.CAP_PROP_POS_FRAMES, int((k + 0.5) * SEG * fps))
+                ok, img = cap.read()
+                if not ok:
+                    continue
+                add_frame(img, sid, "bonafide", "test", tag, "media_call")
+                ff = face_features(img)
+                if ff is not None:
+                    z = (np.log(np.maximum(np.array(ff[:3], dtype=float), 1e-12)) - lr_meta["mu"]) / np.array(lr_meta["sd"])
+                    old["face_heuristic-lr"].append(dict(base, score=f"{float(np.r_[1.0, z] @ np.array(lr_meta['weights'])):.6f}"))
+                r = face_model.assess(img)
+                d["face"] = r["face_liveness_score"]
+                if r["face_found"]:
+                    old["face_cnn-effb0"].append(dict(base, score=f"{r['logit']:.6f}"))
+            cap.release()
+            print(f"test  bonafide {tag} {v.name} (extra test: screen-recorded real call)", flush=True)
+        for k, rows in old.items():
+            method = scorefile.read(REPO / f"eval/scores/media/{k}__media.csv")["meta"]["method"]
+            scorefile.write(SCORES / f"{k}_old__media_call.csv", rows, dict(module=k.split("_")[0], method=method, dataset="media_call"))
+        (WORK / "media_call_deployed.json").write_text(json.dumps(deployed), encoding="utf-8")
+
     # ---- test set 2: glasses recordings, video-call scenario (T3)
     for folder, label in (("bonafide_call", "bonafide"), ("attack_tts", "attack")):
         for wav in sorted((T3 / folder).glob("*.wav")):
@@ -212,15 +262,18 @@ def face_cnn(args):
     model.load_state_dict(torch.load(CNN_OUT / "best.pth", map_location=device, weights_only=True))
     meta = dict(module="face", method=M_CNN, trained_on="adapt train videos (+ FF++ init)",
                 input_policy="MTCNN crop 224x224, single frame (as deployed)")
-    for tset, split, ds in (("train_videos", "dev", "adapt_dev"), ("media", "test", "media"), ("glasses", "test", "t3_video_call")):
+    for tset, split, ds in (("train_videos", "dev", "adapt_dev"), ("media", "test", "media"), ("glasses", "test", "t3_video_call"),
+                            ("media_call", "test", "media_call")):
         rs = [r for r in rows if r["set"] == tset and r["split"] == split]
+        if not rs or len({r["label"] for r in rs}) < 1:
+            continue
         lg = logits(model, rs)
         scorefile.write(SCORES / f"face_cnn-adapt__{ds}.csv",
                         [dict(id=r["id"], label="bonafide" if r["label"] == "real" else "attack", score=f"{s:.6f}",
                               subset=ds, attack_type="" if r["label"] == "real" else "ai_avatar", device=tset,
                               speaker_id=r["video"] if tset == "train_videos" else "") for r, s in zip(rs, lg)],
                         dict(meta, dataset=ds))
-        print(f"{ds}: frame EER {frame_eer(rs, lg):.2%}")
+        print(f"{ds}: frame EER {frame_eer(rs, lg):.2%}" if len({r['label'] for r in rs}) == 2 else f"{ds}: {len(rs)} frames scored")
     # TorchScript export for the backend (deploy only if the results justify it)
     model.cpu().eval()
     ts = torch.jit.trace(model, torch.zeros(1, 3, 224, 224))
@@ -253,8 +306,11 @@ def fit(args):
         score = lambda rs: np.clip((X(rs) - mu) / sd, -5, 5) @ w[1:] + w[0]
         module = "voice" if name == "voice" else "face"
         for tset, split, ds in (("train_videos", "dev", "adapt_dev"), ("media", "test", "media"),
-                                ("glasses", "test", "t3_video_call" if module == "face" else "t3_laptop_call")):
+                                ("glasses", "test", "t3_video_call" if module == "face" else "t3_laptop_call"),
+                                ("media_call", "test", "media_call")):
             rs = [r for r in rows if r["set"] == tset and r["split"] == split]
+            if not rs:
+                continue
             s = score(rs)
             scorefile.write(SCORES / f"{module}_lr-adapt__{ds}.csv",
                             [dict(id=r["id"], label=r["label"], score=f"{v:.6f}", subset=ds,
@@ -285,15 +341,42 @@ def fit(args):
                              SCORES / "face_lr-adapt__t3_video_call.csv", SCORES / "face_cnn-adapt__t3_video_call.csv"],
          old_face_dev, "Face, glasses (genuine video call vs avatar on screen)"),
     ]
+    # media + screen-recorded real call(s): the original real videos are direct recordings and the
+    # avatars are screen captures, so a screen-recorded real call checks that a model is not just
+    # flagging "screen capture". Same rungs, same frozen thresholds, the call's segments added as real.
+    if (SCORES / "voice_heuristic-lr_old__media_call.csv").exists():
+        comb = SCORES / "media_plus_call"
+
+        def combine(media_file, call_file):
+            if not (Path(media_file).exists() and Path(call_file).exists()):
+                return None
+            out = comb / Path(media_file).name.replace("__media.csv", "__media_plus_call.csv")
+            rows = [r for f in (media_file, call_file) for r in csv.DictReader(open(f, newline="", encoding="utf-8"))]
+            meta = scorefile.read(media_file)["meta"]
+            scorefile.write(out, rows, dict(meta, dataset="media_plus_call"))
+            return out
+        pairs = {
+            "voice": [(REPO / "eval/scores/media/voice_heuristic-lr__media.csv", SCORES / "voice_heuristic-lr_old__media_call.csv"),
+                      (SCORES / "voice_lr-adapt__media.csv", SCORES / "voice_lr-adapt__media_call.csv")],
+            "face": [(REPO / "eval/scores/media/face_heuristic-lr__media.csv", SCORES / "face_heuristic-lr_old__media_call.csv"),
+                     (REPO / "eval/scores/media/face_cnn-effb0__media.csv", SCORES / "face_cnn-effb0_old__media_call.csv"),
+                     (SCORES / "face_lr-adapt__media.csv", SCORES / "face_lr-adapt__media_call.csv"),
+                     (SCORES / "face_cnn-adapt__media.csv", SCORES / "face_cnn-adapt__media_call.csv")]}
+        for module, odev in (("voice", old_voice_dev), ("face", old_face_dev)):
+            files = [f for f in (combine(a, b) for a, b in pairs[module]) if f]
+            if files:
+                tables.append((module, "media_plus_call", files, odev,
+                               f"{module.capitalize()}, original media + screen-recorded real call (call person never in training)"))
     videos = list(csv.reader(open(WORK / "videos.csv", encoding="utf-8")))
     nv = Counter((v[1], v[2]) for v in videos)
     head = ["# Adapting to modern AI avatars: old models vs models retrained on new videos", "",
             f"Training videos (none of them in any test set): {nv[('bonafide', 'train')]} real + "
             f"{nv[('attack', 'train')]} AI-avatar for training, {nv[('bonafide', 'dev')]} real + {nv[('attack', 'dev')]} "
             f"AI-avatar held out (by video) to pick the CNN epoch and freeze every adapted threshold; "
-            f"{sum(len(v) > 4 and v[4] == 'True' for v in videos)} of the training videos are watermarked slide-style "
-            "avatar videos used for training only (face frames capped). Test sets: the "
-            "original 4 videos and the glasses recordings, untouched. Old rows use thresholds frozen on their original "
+            f"{sum(len(v) > 4 and v[4] == 'True' for v in videos)} of the training videos (watermarked avatar videos "
+            "and one public clip) are used for training only, never dev (face frames capped). Test sets: the "
+            "original 4 videos, the glasses recordings, and a screen-recorded real call of a test-set person "
+            "(never in training), all untouched. Old rows use thresholds frozen on their original "
             "dev sets (ASVspoof / FF++), adapted rows on the adaptation dev set. Segments of one video are correlated, "
             "so CIs are optimistic.", ""]
     body = []
@@ -315,11 +398,13 @@ def fit(args):
     body += ["", "EER is threshold-free (each set's own). APCER/BPCER use the threshold frozen on that method's dev set."]
 
     # ---- fusion on original media with the adapted models (video call: voice + face)
-    def aligned(module_file):
+    def aligned(module_file, ds="media"):
         d = scorefile.read(SCORES / f"{module_file}__adapt_dev.csv")
         thr = metrics.eer(d["scores"][d["is_bona"]], d["scores"][~d["is_bona"]])[1]
         shift = np.log(0.65 / 0.35) - thr
-        t = scorefile.read(SCORES / f"{module_file}__media.csv")
+        if not (SCORES / f"{module_file}__{ds}.csv").exists():
+            return {}
+        t = scorefile.read(SCORES / f"{module_file}__{ds}.csv")
         return {i: float(1 / (1 + np.exp(-(s + shift)))) for i, s in zip(t["id"], t["scores"])}
     face_file = "face_cnn-adapt" if (SCORES / "face_cnn-adapt__adapt_dev.csv").exists() else "face_lr-adapt"
     if face_file == "face_cnn-adapt":  # pick the face rung with the lower adaptation-dev EER (decided on dev only)
@@ -341,6 +426,17 @@ def fit(args):
     for name in ("real people", "AI avatars"):
         c = Counter(groups[name])
         body.append(f"| {name} | {len(groups[name])} | " + " | ".join(str(c[v]) for v in V) + " |")
+    dep_file = WORK / "media_call_deployed.json"
+    if dep_file.exists():
+        dep = json.loads(dep_file.read_text(encoding="utf-8"))
+        vc, fc_ = aligned("voice_lr-adapt", "media_call"), aligned(face_file, "media_call")
+        body += ["", "## Fusion on the screen-recorded real call (extra test; every segment should be Trusted)", "",
+                 "| Models | n | " + " | ".join(V) + " |", "|---|---|" + "---|" * len(V)]
+        for name, get in (("deployed (old)", lambda i: (dep[i].get("voice"), dep[i].get("face"))),
+                          ("adapted", lambda i: (vc.get(i), fc_.get(i)))):
+            c = Counter(scoring.fuse_multi_modal_scores(voice_liveness_score=get(i)[0], face_liveness_score=get(i)[1],
+                                                        scenario="video_call")["verdict"] for i in sorted(dep))
+            body.append(f"| {name} | {len(dep)} | " + " | ".join(str(c[v]) for v in V) + " |")
     (RESULTS / "adapt_media.md").write_text("\n".join(head + body) + "\n", encoding="utf-8")
     print("wrote", RESULTS / "adapt_media.md")
 
@@ -351,6 +447,8 @@ def main():
     a = sub.add_parser("prepare")
     a.add_argument("--train-real", required=True)
     a.add_argument("--train-fake", required=True)
+    a.add_argument("--dev", action="append", default=[], help="file name of a training video to put in dev (repeatable)")
+    a.add_argument("--extra-test-real", help="folder of screen-recorded real calls: extra test set, never trained on")
     b = sub.add_parser("face-cnn")
     b.add_argument("--epochs", type=int, default=5)
     b.add_argument("--lr", type=float, default=1e-4)

@@ -20,7 +20,15 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "face_effb0.ts.pt"
+import os
+
+# FDS_MODEL_SET=adapted (opt-in) loads the FF++ model fine-tuned on new real-person and
+# AI-avatar videos (training/adapt/adapt_media.py, 3 Dec 2026; eval/results/adapt_media.md),
+# with its threshold frozen on the adaptation dev set. Falls back to the FF++ model if missing.
+_MODELS = Path(__file__).resolve().parent.parent / "models"
+MODEL_PATH = _MODELS / "face_effb0.ts.pt"
+if os.environ.get("FDS_MODEL_SET", "").strip().lower() == "adapted" and (_MODELS / "face_effb0_adapt.ts.pt").exists():
+    MODEL_PATH = _MODELS / "face_effb0_adapt.ts.pt"
 FLAG_LINE = 0.65
 _lock = threading.Lock()
 _model = _meta = _detector = None

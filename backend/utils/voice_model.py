@@ -12,6 +12,7 @@ that the threshold frozen on ASVspoof dev lands exactly on fusion's 0.65 flag li
 """
 
 import math
+import os
 
 MODEL = {
     "name": "Heuristic features, learned weights (logistic regression)",
@@ -24,6 +25,22 @@ MODEL = {
     # EER threshold on ASVspoof 2019 LA dev (frozen)
     "threshold": 0.120982,
 }
+# Opt-in alternative (FDS_MODEL_SET=adapted): the same three features with weights refit on
+# new real-person and AI-avatar videos (training/adapt/adapt_media.py, 3 Dec 2026). Better on
+# modern avatars and through the glasses (eval/results/adapt_media.md) but its threshold comes
+# from a 3-video dev set, so it rejects more genuine speech. Standardised values capped at ±5.
+MODEL_ADAPTED = {
+    "name": "Heuristic features, learned weights (adapted to modern AI avatars)",
+    "trained_on": "adaptation videos, 3 Dec 2026 (8 real + 9 AI-avatar training videos)",
+    "mu": (-8.941218, 6.813637, -4.287655),
+    "sd": (2.594563, 0.567712, 0.457522),
+    "w": (-0.008726, -2.91782, -0.489565, -0.508836),
+    "threshold": 1.233908,
+    "z_cap": 5.0,
+}
+if os.environ.get("FDS_MODEL_SET", "").strip().lower() == "adapted":
+    SPEECH_GATE_MODEL = MODEL  # the speech gate keeps the original statistics
+    MODEL = MODEL_ADAPTED
 FLAG_LINE = 0.65  # utils/scoring.py MODULE_FLAG_THRESHOLD
 
 # Speech gate. Logistic regression extrapolates wildly outside its training data:
@@ -38,7 +55,8 @@ _SHIFT = math.log(FLAG_LINE / (1 - FLAG_LINE)) - MODEL["threshold"]
 
 
 def speech_present(centroid_std: float, rms: float | None = None) -> bool:
-    centroid_z = (math.log(max(centroid_std, 1e-12)) - MODEL["mu"][1]) / MODEL["sd"][1]
+    g = globals().get("SPEECH_GATE_MODEL", MODEL)
+    centroid_z = (math.log(max(centroid_std, 1e-12)) - g["mu"][1]) / g["sd"][1]
     return centroid_z >= MIN_CENTROID_Z and (rms is None or rms >= MIN_RMS)
 
 
@@ -46,8 +64,9 @@ def model_score(hf_ratio: float, centroid_std: float, energy_variance: float) ->
     """Raw logistic-regression score (higher = more likely genuine)."""
     feats = (hf_ratio, centroid_std, energy_variance)
     w = MODEL["w"]
+    cap = MODEL.get("z_cap", float("inf"))
     z = (
-        (math.log(max(f, 1e-12)) - mu) / sd
+        max(-cap, min(cap, (math.log(max(f, 1e-12)) - mu) / sd))
         for f, mu, sd in zip(feats, MODEL["mu"], MODEL["sd"])
     )
     return w[0] + sum(wi * zi for wi, zi in zip(w[1:], z))
