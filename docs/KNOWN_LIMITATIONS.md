@@ -136,13 +136,18 @@ This is the model used for the demo (`FDS_MODEL_SET=adapted`).
 
 ---
 
-## 4. Document check
+## 4. Document check (removed from the in-person verdict; future work)
+
+Since 4 Dec the in-person scenario requires only face-to-ID matching, and the gateway no longer sends the ID card to
+`/document-check`. The endpoint remains in the backend but is not used by the demo or the final report. A forged ID
+that carries the presenter's own photograph is therefore not detected. The findings below are why.
 
 ### 4.1 The method cannot see forgery through a camera
 - **Measured.**
   - On SIDTD: 18.1% EER on unseen document types, but at its frozen threshold 67.8% of forgeries were accepted.
   - On our SPECIMEN mock cards: 44.4% EER, and every clean digital card was flagged as forged.
-  - In the demo dry run, a matching card still gave High-risk because the document score was 0.09.
+  - In the demo dry run, a matching card still gave High-risk because the document score was 0.09 (the reason it was
+    removed; a matching card is now Trusted).
 - **Why.**
   - Error level analysis detects *digital* edits: pasted regions re-compress differently from the rest of the JPEG.
   - When a card is printed and then photographed by the glasses, that trace is erased; the new photo has one uniform
@@ -194,8 +199,10 @@ This is the model used for the demo (`FDS_MODEL_SET=adapted`).
   through the hardware is therefore **unknown**.
 - **In person, voice is not sent.** The visitor is physically present, so the threat is a forged ID, not a cloned
   voice. This also avoids §2.4. It is a design choice and can be switched back (`IN_PERSON_SEND_VOICE`).
-- **Fusion weights and thresholds are set by hand** (voice 0.35, face 0.35, face-to-ID 0.15, document 0.15; 0.65 pass
-  line). Learning them needs labelled own-device sessions from all scenarios, which do not exist yet.
+- **Fusion weights and thresholds are set by hand** (voice 0.35, face 0.35, face-to-ID 0.15; 0.65 pass line). Learning
+  them needs labelled own-device sessions from all scenarios, which do not exist yet. Only the ratios matter, and the
+  escalation floor decides every case where a check fails: on 297 held-out video-call segments, moving the voice share
+  from 30% to 70% changed at most 5 verdicts (`eval/results/fusion_weights.md`).
 
 ---
 

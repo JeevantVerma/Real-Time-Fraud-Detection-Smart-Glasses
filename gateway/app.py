@@ -235,11 +235,9 @@ def create_app(settings: Settings, transport: Optional[httpx.AsyncBaseTransport]
             calls["voice_check"] = server.voice_check(wav)
         if jpeg and kind == "face":
             calls["face"] = server.face_check(jpeg)
-        # The ID card is a document too: in person needs both its document check and the
-        # face match, or the verdict can never be Trusted. It wins over a kind=document image.
-        if id_jpeg:
-            calls["document"] = server.document_check(id_jpeg)
-        elif jpeg and kind == "document":
+        # In person the ID card is only used for face-to-ID matching. Document tamper detection
+        # is not run on it: the experimental ELA model flags genuine printed cards (future work).
+        if jpeg and kind == "document" and not id_jpeg:
             calls["document"] = server.document_check(jpeg)
         if jpeg and id_jpeg:
             calls["face_id"] = server.face_to_id(jpeg, id_jpeg)

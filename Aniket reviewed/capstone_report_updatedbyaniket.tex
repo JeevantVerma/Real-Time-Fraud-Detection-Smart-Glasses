@@ -1,0 +1,1796 @@
+%==============================================================
+% TIET Capstone Report Format - End-Semester Evaluation
+% CPG No. 311 - Real-Time Fraud Detection Smart Glasses
+% Focus: real-time detection of authority-impersonation attacks on
+% government and critical-information-infrastructure personnel
+% Needs in same folder: tiet_logo.png, figures/*.png
+% Compile: pdflatex capstone_report.tex  (run twice for page numbers)
+% Yellow-highlighted [[...]] markers are open items for the team:
+%   [[P-nn]] result still to measure, [[F-nn]] figure still to produce,
+%   [[T-nn]] team information, [[verify]] statement to be confirmed.
+%==============================================================
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage[a4paper,portrait,left=1.5in,right=1in,top=1in,bottom=1in,footskip=0.5in]{geometry}
+\usepackage{graphicx,xcolor,array,tabularx,multirow,colortbl,tikz,amssymb,amsmath,float,longtable,needspace,setspace,etoolbox}
+\usepackage{stmaryrd}
+\usepackage{xurl}\urlstyle{same}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[none]{hyphenat}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit,backgrounds}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\onehalfspacing % 1.5 line spacing throughout
+\renewcommand{\arraystretch}{1.25}
+\newcommand{\tablefont}{\setstretch{1}\fontsize{10}{12}\selectfont}
+\AtBeginEnvironment{tabular}{\tablefont}\AtBeginEnvironment{tabularx}{\tablefont}\AtBeginEnvironment{longtable}{\tablefont}
+\definecolor{red}{RGB}{255,0,0}
+\definecolor{okgreen}{RGB}{0,120,60}
+\definecolor{wipamber}{RGB}{190,110,0}
+\definecolor{futgrey}{RGB}{100,100,100}
+\newcommand{\R}[1]{\textcolor{red}{#1}}
+\newcommand{\B}[1]{\textbf{#1}}
+\graphicspath{{figures/}}
+
+% ---- Open-item placeholder: visible, highlighted
+\newcommand{\ph}[1]{{\setlength{\fboxsep}{1pt}\colorbox{yellow}{\textcolor{red}{\bfseries$\llbracket$#1$\rrbracket$}}}}
+% ---- Empty frame for a photo / screenshot still to be added: \phbox{width}{height}{tag}{what goes here}
+\newcommand{\phbox}[4]{\fbox{\parbox[c][#2][c]{#1}{\centering\ph{#3}\\[4pt]{\setstretch{1}\fontsize{9}{11}\selectfont #4}}}}
+% ---- Build-status tags (legend in Section 1.1)
+\newcommand{\sB}{\textcolor{okgreen}{\textbf{Built \& verified}}}
+\newcommand{\sP}{\textcolor{wipamber}{\textbf{Being built}}}
+\newcommand{\sF}{\textcolor{futgrey}{\textbf{Future work}}}
+
+% ---- Right-aligned bold heading + thick black rule (front-matter & chapter pages)
+\newcommand{\pghead}[1]{%
+  \vspace*{0pt}%
+  {\raggedleft\fontsize{16}{18}\selectfont\bfseries #1\par}%
+  \vspace{2pt}\noindent\rule{\textwidth}{3pt}\par\vspace{\aftergap}}
+\newlength{\aftergap}\setlength{\aftergap}{24pt}
+% ---- Centered bold section heading (as on the template's Introduction page)
+\newcommand{\sech}[1]{{\centering\fontsize{14}{17}\selectfont\bfseries #1\par}}
+
+% ---- TOC line with dot leader
+\newcommand{\tocl}[3]{\noindent\hspace*{\dimexpr#1-6pt}#2\dotfill #3\par}
+\newcommand{\tl}[2]{\noindent\hspace*{\dimexpr#1-6pt}\raggedright #2\par}
+
+% ---- Body helpers (section headings carry labels so TOC page numbers are automatic)
+\newcommand{\Sec}[2]{\par\Needspace{6\baselineskip}\vspace{10pt}\sech{#1}\label{#2}\vspace{4pt}}
+\newcommand{\Sub}[2]{\par\Needspace{5\baselineskip}\vspace{8pt}{\raggedright\fontsize{14}{17}\selectfont\bfseries #1\par}\label{#2}\vspace{2pt}}
+\newcommand{\SubSub}[2]{\par\Needspace{4\baselineskip}\vspace{6pt}{\raggedright\fontsize{14}{17}\selectfont\bfseries #1\par}\label{#2}\vspace{2pt}}
+\newcommand{\Chapter}[2]{\clearpage\pghead{#1}\label{#2}\vspace{-14pt}}
+% Table / figure captions in template style (10 pt)
+\newcommand{\Tcap}[2]{\par\Needspace{9\baselineskip}\begin{center}{\setstretch{1}\fontsize{10}{12}\selectfont TABLE #1\par}\end{center}\label{#2}\vspace{-16pt}}
+\newcommand{\Fcap}[2]{{\setstretch{1}\fontsize{10}{12}\selectfont FIGURE #1}\label{#2}}
+% Algorithm captions at 10 pt
+\makeatletter\renewcommand{\fs@ruled}{\def\@fs@cfont{\fontsize{10}{12}\selectfont\bfseries}\let\@fs@capt\floatc@ruled
+  \def\@fs@pre{\hrule height.8pt depth0pt \kern2pt}\def\@fs@post{\kern2pt\hrule\relax}\def\@fs@mid{\kern2pt\hrule\kern2pt}\let\@fs@iftopcapt\iftrue}\makeatother
+\floatstyle{ruled}\restylefloat{algorithm}
+\AtBeginEnvironment{algorithmic}{\setstretch{1.1}}
+
+\pagestyle{plain}
+\setlength{\emergencystretch}{3em}\sloppy
+\begin{document}
+\pagenumbering{gobble}
+%================== COVER PAGE (absolute positioning) ==================
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)}]
+ \def\cx{297.5pt}
+ \node[font=\bfseries\fontsize{16}{19}\selectfont,align=center,text width=440pt] at (\cx,-122pt)
+   {REAL-TIME FRAUD DETECTION SMART GLASSES\\[5pt]
+    {\fontsize{13}{16}\selectfont An AI-Driven Multimodal Framework for Real-Time Detection of Authority-Impersonation Attacks on Critical-Infrastructure Personnel}};
+ \node[font=\bfseries\fontsize{15}{17}\selectfont] at (\cx,-205pt) {Capstone Project Report};
+ \node[font=\bfseries\fontsize{15}{17}\selectfont] at (\cx,-232pt) {End-Semester Evaluation};
+ \node[font=\bfseries\fontsize{14}{16}\selectfont] at (\cx,-280pt) {Submitted by:};
+ \node[font=\bfseries\fontsize{12}{14}\selectfont] at (\cx,-305pt) {(102303100) JEEVANT VERMA};
+ \node[font=\bfseries\fontsize{12}{14}\selectfont] at (\cx,-327pt) {(102303278) ANIKET SAXENA};
+ \node[font=\bfseries\fontsize{12}{14}\selectfont] at (\cx,-349pt) {(102303505) LAKSHITA GUPTA};
+ \node[font=\bfseries\fontsize{12}{14}\selectfont] at (\cx,-371pt) {(102303720) MANNAT KAUR MIGLANI};
+ \node[font=\bfseries\fontsize{12}{14}\selectfont] at (\cx,-393pt) {(102317061) YUVANSH PATHAK};
+ \node[font=\bfseries\fontsize{14}{16}\selectfont] at (\cx,-427pt) {BE Third Year-BE CoE/CSE};
+ \node[font=\bfseries\fontsize{14}{16}\selectfont] at (\cx,-456pt) {CPG 2026-311};
+ \node[font=\fontsize{14}{16}\selectfont] at (\cx,-492pt) {Under the Mentorship of};
+ \node[font=\fontsize{14}{16}\selectfont] at (\cx,-519pt) {Dr. Tarunpreet Bhatia};
+ \node[font=\fontsize{14}{16}\selectfont] at (\cx,-546pt) {Associate Professor, CSED};
+ \node at (\cx,-638pt) {\IfFileExists{tiet_logo.png}{\includegraphics[width=165pt,height=85pt]{tiet_logo.png}}{\fbox{\parbox[c][65pt][c]{135pt}{\centering\footnotesize tiet logo}}}};
+ \node[font=\bfseries\fontsize{13}{15}\selectfont,align=center] at (\cx,-725pt)
+   {Computer Science and Engineering Department\\Thapar Institute of Engineering and Technology\\December 2026};
+\end{tikzpicture}
+\clearpage
+
+%================== ABSTRACT (i) ==================
+\pagenumbering{roman}
+\pghead{ABSTRACT}
+\setlength{\parskip}{6pt}
+Attackers increasingly breach critical information infrastructure (CII) through people: they impersonate a senior official, officer, vendor or contractor over a video call, a voice call, or in person with a forged identity document, and pressure an employee into granting access, approving a payment or sharing credentials. Generative AI makes voice, face and documents cheap to fake in real time, network security never sees the conversation, and biometric systems depend on enrolled databases that do not cover outsiders.
+
+Real-Time Fraud Detection Smart Glasses is a wearable decision-support system that gives the employee a real-time, privacy-preserving second opinion, with no software on locked-down systems, no access to call data and no stored biometrics. The wearer selects the scenario; voice liveness, face deepfake detection, document-tamper detection and face-to-ID matching are fused by scenario-aware logic with an escalation floor into one of four verdicts -- Trusted, Needs secondary verification, High-risk impersonation or Insufficient evidence -- delivered by phone notification, an LED on the glasses and a hash-chained audit log for the security team.
+
+Firmware on a XIAO ESP32-S3 Sense captures voice and images in a 3D-printed glasses enclosure; the analysis service, fusion, security layer, phone gateway and wearer app are built and were tested end to end, and on-device voice classification matches the server on a PC.
+
+Every module is evaluated with one protocol on benchmark, real-world or unseen, and own-device data, choosing the deployed approach from a fixed ladder. A pretrained AASIST-L reproduced its published 0.99\% EER on ASVspoof 2019 but reached 44.45\% on real-world audio, where learned weights on three hand-crafted features did best (31.96\%) and fit the microcontroller. A fine-tuned EfficientNet-B0 reached 12.86\% EER on FaceForensics++ against 49.07\% for the hand-set heuristic; for documents, learned weights on Error Level Analysis features reached 18.09\% on unseen ID types, where a fine-tuned CNN reached 47.72\%; and a better face detector halved face-to-ID EER from 16.00\% to 8.20\%. Through the glasses and on recordings of 2026 commercial AI avatars, the deployed models still separated genuine from AI calls (voice 20\% EER) but their benchmark thresholds did not transfer, and the FaceForensics++ model ranked avatars as more genuine than real people. Retraining on twenty new videos, with every test set held out, cut voice EER on held-out media from 18.5\% to 3.2\% and face EER from 72.9\% to 20.6\%, and reduced the AI voices accepted through the glasses from 100\% to 20\%.
+\setlength{\parskip}{0pt}
+\clearpage
+
+%================== DECLARATION (ii) ==================
+\pghead{DECLARATION}
+\noindent We hereby declare that the design principles and working prototype model of the project entitled
+``Real-Time Fraud Detection Smart Glasses'' is an authentic record of our own work carried out in the Computer Science
+and Engineering Department, TIET, Patiala, under the guidance of Dr. Tarunpreet Bhatia during the 6th
+semester (2026) \ph{verify} \textit{(semester)}.
+
+\vspace{30pt}
+Date:
+
+\vspace{30pt}
+\noindent{\renewcommand{\arraystretch}{1.25}\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{110pt}|X|>{\centering\arraybackslash}p{110pt}|}
+\hline
+\B{Roll No.} & \centering\B{Name} & \B{Signature}\\ \hline
+102303100 & Jeevant Verma & \\ \hline
+102303278 & Aniket Saxena & \\ \hline
+102303505 & Lakshita Gupta & \\ \hline
+102303720 & Mannat Kaur Miglani & \\ \hline
+102317061 & Yuvansh Pathak & \\ \hline
+\end{tabularx}}
+
+\vspace{40pt}
+{\itshape Counter Signed By:}
+
+\vspace{14pt}
+\noindent\begin{tabular}{@{}l@{}}
+Mentor:\\[26pt]
+Dr. Tarunpreet Bhatia\\[8pt]
+Designation: Associate Professor\\
+Computer Science \& Engineering Department\\
+TIET, Patiala\\
+\end{tabular}
+\clearpage
+
+%================== ACKNOWLEDGEMENT (iii) ==================
+\pghead{ACKNOWLEDGEMENT}
+\noindent We would like to express our sincere thanks to our mentor, Dr. Tarunpreet Bhatia, Associate Professor, CSED. She has been of great
+help throughout this project, and an indispensable resource of technical knowledge and guidance.
+
+\vspace{10pt}
+\noindent We are also thankful to \ph{verify} \textit{(name of the Head)}, Head, Computer Science and
+Engineering Department, the entire faculty and staff of the Computer Science and Engineering
+Department, and also our friends who devoted their valuable time and helped us in all possible
+ways towards the successful completion of this project. We thank all those who have contributed
+either directly or indirectly towards this project.
+
+\vspace{10pt}
+\noindent Lastly, we would also like to thank our families for their unyielding love and encouragement. They always wanted the best for us and we admire their determination and sacrifice.
+
+\vspace{36pt}
+Date:
+
+\vspace{24pt}
+\noindent{\renewcommand{\arraystretch}{1.25}\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{110pt}|X|>{\centering\arraybackslash}p{110pt}|}
+\hline
+\B{Roll No.} & \centering\B{Name} & \B{Signature}\\ \hline
+102303100 & Jeevant Verma & \\ \hline
+102303278 & Aniket Saxena & \\ \hline
+102303505 & Lakshita Gupta & \\ \hline
+102303720 & Mannat Kaur Miglani & \\ \hline
+102317061 & Yuvansh Pathak & \\ \hline
+\end{tabularx}}
+\clearpage
+
+%================== TABLE OF CONTENTS ==================
+\pghead{TABLE OF CONTENTS}\vspace{-7pt}
+\setstretch{1.3}
+\B{\tocl{0pt}{ABSTRACT}{i}}
+\B{\tocl{0pt}{DECLARATION}{ii}}
+\B{\tocl{0pt}{ACKNOWLEDGEMENT}{iii}}
+\B{\tocl{0pt}{LIST OF FIGURES}{\pageref{lof}}}
+\B{\tocl{0pt}{LIST OF TABLES}{\pageref{lot}}}
+\B{\tocl{0pt}{LIST OF ABBREVIATIONS}{\pageref{loa}}}
+\vspace{10pt}
+
+\B{\tocl{0pt}{CHAPTER}{Page No.}}
+\vspace{8pt}
+
+\B{\tocl{4pt}{1- INTRODUCTION}{\pageref{ch1}}}
+\tocl{18pt}{1.1 Project Overview}{\pageref{s1.1}}
+\tocl{32pt}{1.1.1 Technical terminology}{\pageref{s1.1.1}}
+\tocl{32pt}{1.1.2 Problem statement}{\pageref{s1.1.2}}
+\tocl{32pt}{1.1.3 Goal}{\pageref{s1.1.3}}
+\tocl{32pt}{1.1.4 Solution}{\pageref{s1.1.4}}
+\tocl{18pt}{1.2 Need Analysis}{\pageref{s1.2}}
+\tocl{18pt}{1.3 Research Gaps}{\pageref{s1.3}}
+\tocl{18pt}{1.4 Problem Definition and Scope}{\pageref{s1.4}}
+\tocl{18pt}{1.5 Assumptions and Constraints}{\pageref{s1.5}}
+\tocl{18pt}{1.6 Standards}{\pageref{s1.6}}
+\tocl{18pt}{1.7 Objectives}{\pageref{s1.7}}
+\tocl{18pt}{1.8 Methodology Used}{\pageref{s1.8}}
+\tocl{18pt}{1.9 Project Outcomes and Deliverables}{\pageref{s1.9}}
+\tocl{18pt}{1.10 Novelty of Work}{\pageref{s1.10}}
+\B{\tocl{4pt}{2 - REQUIREMENT ANALYSIS}{\pageref{ch2}}}
+\tocl{18pt}{2.1 Literature Survey}{\pageref{s2.1}}
+\tocl{32pt}{2.1.1 Related Work}{\pageref{s2.1.1}}
+\tocl{32pt}{2.1.2 Research Gaps of Existing Literature}{\pageref{s2.1.2}}
+\tocl{32pt}{2.1.3 Detailed Problem Analysis}{\pageref{s2.1.3}}
+\tocl{32pt}{2.1.4 Survey of Tools and Technologies Used}{\pageref{s2.1.4}}
+\tocl{32pt}{2.1.5 Summary}{\pageref{s2.1.5}}
+\tocl{18pt}{2.3 Software Requirements Specification}{\pageref{s2.3}}
+\tocl{32pt}{2.3.1 Introduction}{\pageref{s2.3.1}}
+\tocl{46pt}{2.3.1.1 Purpose}{\pageref{s2.3.1.1}}
+\tocl{46pt}{2.3.1.2 Intended Audience and Reading Suggestions}{\pageref{s2.3.1.2}}
+\tocl{46pt}{2.3.1.3 Project Scope}{\pageref{s2.3.1.3}}
+\tocl{32pt}{2.3.2 Overall Description}{\pageref{s2.3.2}}
+\tocl{46pt}{2.3.2.1 Product Perspective}{\pageref{s2.3.2.1}}
+\tocl{46pt}{2.3.2.2 Product Features}{\pageref{s2.3.2.2}}
+\tocl{32pt}{2.3.3 External Interface Requirements}{\pageref{s2.3.3}}
+\tocl{46pt}{2.3.3.1 User Interfaces}{\pageref{s2.3.3.1}}
+\tocl{46pt}{2.3.3.2 Hardware Interfaces}{\pageref{s2.3.3.2}}
+\tocl{46pt}{2.3.3.3 Software Interfaces}{\pageref{s2.3.3.3}}
+\tocl{32pt}{2.3.4 Other Non-functional Requirements}{\pageref{s2.3.4}}
+\tocl{46pt}{2.3.4.1 Performance Requirements}{\pageref{s2.3.4.1}}
+\tocl{46pt}{2.3.4.2 Safety Requirements}{\pageref{s2.3.4.2}}
+\tocl{46pt}{2.3.4.3 Security Requirements}{\pageref{s2.3.4.3}}
+\tocl{18pt}{2.4 Cost Analysis}{\pageref{s2.4}}
+\tocl{18pt}{2.5 Risk Analysis}{\pageref{s2.5}}
+\clearpage
+\setstretch{1.3}
+\B{\tocl{4pt}{3 - METHODOLOGY ADOPTED}{\pageref{ch3}}}
+\tocl{18pt}{3.1 Investigative Techniques}{\pageref{s3.1}}
+\tocl{18pt}{3.2 Proposed Solution}{\pageref{s3.2}}
+\tocl{18pt}{3.3 Work Breakdown Structure}{\pageref{s3.3}}
+\tocl{18pt}{3.4 Tools and Technologies Used}{\pageref{s3.4}}
+\B{\tocl{4pt}{4 - DESIGN SPECIFICATIONS}{\pageref{ch4}}}
+\tocl{18pt}{4.1 System Architecture}{\pageref{s4.1}}
+\tocl{18pt}{4.2 Design Level Diagrams}{\pageref{s4.2}}
+\tocl{18pt}{4.3 User Interface Diagrams}{\pageref{s4.3}}
+\B{\tocl{4pt}{5 - IMPLEMENTATION AND EXPERIMENTAL RESULTS}{\pageref{ch5}}}
+\tocl{18pt}{5.1 Experimental Setup}{\pageref{s5.1}}
+\tocl{18pt}{5.2 Experimental Analysis}{\pageref{s5.2}}
+\tocl{32pt}{5.2.1 Data}{\pageref{s5.2.1}}
+\tocl{32pt}{5.2.2 Performance Parameters}{\pageref{s5.2.2}}
+\tocl{18pt}{5.3 Working of the Project}{\pageref{s5.3}}
+\tocl{32pt}{5.3.1 Procedural Workflow}{\pageref{s5.3.1}}
+\tocl{32pt}{5.3.2 Algorithmic Approaches Used}{\pageref{s5.3.2}}
+\tocl{32pt}{5.3.3 Project Deployment}{\pageref{s5.3.3}}
+\tocl{32pt}{5.3.4 System Screenshots}{\pageref{s5.3.4}}
+\tocl{18pt}{5.4 Testing Process}{\pageref{s5.4}}
+\tocl{32pt}{5.4.1 Test Plan}{\pageref{s5.4.1}}
+\tocl{32pt}{5.4.2 Features to be Tested}{\pageref{s5.4.2}}
+\tocl{32pt}{5.4.3 Test Strategy}{\pageref{s5.4.3}}
+\tocl{32pt}{5.4.4 Test Techniques}{\pageref{s5.4.4}}
+\tocl{32pt}{5.4.5 Test Cases}{\pageref{s5.4.5}}
+\tocl{32pt}{5.4.6 Test Results}{\pageref{s5.4.6}}
+\tocl{18pt}{5.5 Results and Discussions}{\pageref{s5.5}}
+\tocl{18pt}{5.6 Inferences Drawn}{\pageref{s5.6}}
+\tocl{18pt}{5.7 Validation of Objectives}{\pageref{s5.7}}
+\B{\tocl{4pt}{6 - CONCLUSIONS AND FUTURE DIRECTIONS}{\pageref{ch6}}}
+\tocl{18pt}{6.1 Conclusions}{\pageref{s6.1}}
+\tocl{18pt}{6.2 Environmental, Economic and Societal Benefits}{\pageref{s6.2}}
+\tocl{18pt}{6.3 Reflections}{\pageref{s6.3}}
+\tocl{18pt}{6.4 Future Work}{\pageref{s6.4}}
+\B{\tocl{4pt}{7 - PROJECT METRICS}{\pageref{ch7}}}
+\tocl{18pt}{7.1 Challenges Faced}{\pageref{s7.1}}
+\tocl{18pt}{7.2 Relevant Subjects}{\pageref{s7.2}}
+\tocl{18pt}{7.3 Interdisciplinary Knowledge Sharing}{\pageref{s7.3}}
+\tocl{18pt}{7.4 Peer Assessment Matrix}{\pageref{s7.4}}
+\tocl{18pt}{7.5 Role Playing and Work Schedule}{\pageref{s7.5}}
+\tocl{18pt}{7.6 Student Outcomes Description and Performance Indicators (A-K Mapping)}{\pageref{s7.6}}
+\tocl{18pt}{7.7 Brief Analytical Assessment}{\pageref{s7.7}}
+
+\vspace{10pt}
+\B{\tocl{4pt}{APPENDIX A: REFERENCES}{\pageref{appA}}}
+\B{\tocl{4pt}{APPENDIX B: PLAGIARISM REPORT}{\pageref{appB}}}
+\B{\tocl{4pt}{SDG AND WP MAPPING (CAPSTONE PORTAL PRINTOUT)}{\pageref{sdg}}}
+\normalsize
+\clearpage
+
+%================== LIST OF FIGURES ==================
+\pghead{LIST OF FIGURES}\label{lof}\vspace{10pt}\renewcommand{\arraystretch}{1.35}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.95in}>{\raggedright\arraybackslash}X>{\raggedleft\arraybackslash}p{0.8in}}
+\hline
+\B{Figure No.} & \B{Caption} & \B{Page No.}\\ \hline
+Figure 2.1 & XIAO ESP32-S3 Sense Pin Assignment & \pageref{fig2.1}\\ \hline
+Figure 3.1 & Eight-Stage Methodology with Build Status & \pageref{fig3.1}\\ \hline
+Figure 3.2 & Project Gantt Chart (July--December) & \pageref{fig3.2}\\ \hline
+Figure 4.1 & System Architecture: Seven Parts Across Edge, Gateway and Server & \pageref{fig4.1}\\ \hline
+Figure 4.2 & Use Case Diagram & \pageref{fig4.2}\\ \hline
+Figure 4.3 & Sequence Diagram: Video-Call Scenario & \pageref{fig4.3}\\ \hline
+Figure 4.4 & Sequence Diagram: In-Person Scenario & \pageref{fig4.4}\\ \hline
+Figure 4.5 & State Chart Diagram: Verification Session & \pageref{fig4.5}\\ \hline
+Figure 4.6 & Activity Diagram: Scenario-Aware Fusion & \pageref{fig4.6}\\ \hline
+Figure 4.7 & Data-Flow Diagram & \pageref{fig4.7}\\ \hline
+Figure 4.8 & Component Diagram & \pageref{fig4.8}\\ \hline
+Figure 4.9 & Security Dashboard: Checks Page, Security Overview, Recent Verdicts & \pageref{fig4.9}\\ \hline
+Figure 4.10 & Wearer App Screens & \pageref{fig4.10}\\ \hline
+Figure 5.1 & Deployment Diagram & \pageref{fig5.1}\\ \hline
+Figure 5.2 & Firmware Serial Log of TC05 & \pageref{fig5.2}\\ \hline
+Figure 5.3 & Physical Prototype: Board, Assembled Glasses, Worn & \pageref{fig5.3}\\ \hline
+Figure 5.4 & Voice EER on Benchmark (T1) versus Real-World (T2) Audio & \pageref{fig5.4}\\ \hline
+Figure 5.5 & Voice DET Curves on In-the-Wild & \pageref{fig5.5}\\ \hline
+Figure 5.6 & Voice EER per Attack on ASVspoof 2019 LA Eval & \pageref{fig5.6}\\ \hline
+Figure 5.7 & Development / Validation EER per Training Epoch & \pageref{fig5.7}\\ \hline
+Figure 5.8 & Face EER on FaceForensics++ & \pageref{fig5.8}\\ \hline
+Figure 5.9 & Document EER on SIDTD: Known versus Unseen Types & \pageref{fig5.9}\\ \hline
+Figure 5.10 & Face-to-ID on LFW: FMR and FNMR versus Threshold & \pageref{fig5.10}\\ \hline
+Figure 5.11 & Approach Ladder per Module & \pageref{fig5.11}\\ \hline
+Figure 5.12 & Audit-Log Verification Detecting an Edited Verdict & \pageref{fig5.12}\\ \hline
+\end{tabularx}
+\clearpage
+
+%================== LIST OF TABLES ==================
+\pghead{LIST OF TABLES}\label{lot}\vspace{10pt}\renewcommand{\arraystretch}{1.35}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.95in}>{\raggedright\arraybackslash}X>{\raggedleft\arraybackslash}p{0.8in}}
+\hline
+\B{Table No.} & \B{Caption} & \B{Page No.}\\ \hline
+Table 1.1 & System Parts and Build Status & \pageref{tab1.1}\\ \hline
+Table 1.2 & Assumptions & \pageref{tab1.2}\\ \hline
+Table 1.3 & Constraints & \pageref{tab1.3}\\ \hline
+Table 2.1 & Literature Survey Findings & \pageref{tab2.1}\\ \hline
+Table 2.2 & Server API & \pageref{tab2.2}\\ \hline
+Table 2.3 & Cost Analysis & \pageref{tab2.3}\\ \hline
+Table 2.4 & Risk Analysis & \pageref{tab2.4}\\ \hline
+Table 3.1 & Analysis Modules & \pageref{tab3.1}\\ \hline
+Table 3.2 & Work Breakdown Structure & \pageref{tab3.2}\\ \hline
+Table 3.3 & Tools and Technologies & \pageref{tab3.3}\\ \hline
+Table 4.1 & Scenarios and Required Checks & \pageref{tab4.1}\\ \hline
+Table 4.2 & Verdicts and Delivery & \pageref{tab4.2}\\ \hline
+Table 5.1 & Datasets & \pageref{tab5.1}\\ \hline
+Table 5.2 & Test Cases and Status & \pageref{tab5.2}\\ \hline
+Table 5.3 & Voice Results & \pageref{tab5.3}\\ \hline
+Table 5.4 & Voice Error Rates at Frozen Thresholds & \pageref{tab5.4}\\ \hline
+Table 5.5 & Face Results on FaceForensics++ & \pageref{tab5.5}\\ \hline
+Table 5.6 & Document Results on SIDTD & \pageref{tab5.6}\\ \hline
+Table 5.7 & Face-to-ID on LFW & \pageref{tab5.7}\\ \hline
+Table 5.8 & Own-Device and Own-Media Results & \pageref{tab5.8}\\ \hline
+Table 5.9 & Fused Verdicts on Own-Device and Own-Media Calls & \pageref{tab5.9}\\ \hline
+Table 5.10 & Retraining on New Videos: Default versus Adapted Models & \pageref{tab5.10}\\ \hline
+Table 5.11 & Comparison with Existing Approaches & \pageref{tab5.11}\\ \hline
+Table 5.12 & Validation of Objectives & \pageref{tab5.12}\\ \hline
+Table 7.1 & Challenges and Resolutions & \pageref{tab7.1}\\ \hline
+Table 7.2 & Peer Assessment Matrix & \pageref{tab7.2}\\ \hline
+Table 7.3 & Roles & \pageref{tab7.3}\\ \hline
+Table 7.4 & SO1--SO7 Mapping for the course `UCS794- Capstone Project' & \pageref{tab7.4}\\ \hline
+\end{tabularx}
+\clearpage
+
+%================== LIST OF ABBREVIATIONS ==================
+\pghead{LIST OF ABBREVIATIONS}\label{loa}\vspace{10pt}\renewcommand{\arraystretch}{1.3}
+\noindent\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.95in}>{\raggedright\arraybackslash}p{4.6in}@{}}
+\hline
+\B{AASIST} & Audio Anti-Spoofing using Integrated Spectro-Temporal graph attention\\ \hline
+\B{API} & Application Programming Interface\\ \hline
+\B{APCER} & Attack Presentation Classification Error Rate\\ \hline
+\B{AUC} & Area Under the (ROC) Curve\\ \hline
+\B{BPCER} & Bona-fide Presentation Classification Error Rate\\ \hline
+\B{CI} & Confidence Interval\\ \hline
+\B{CII} & Critical Information Infrastructure\\ \hline
+\B{CNN} & Convolutional Neural Network\\ \hline
+\B{CUDA} & Compute Unified Device Architecture (NVIDIA GPU computing)\\ \hline
+\B{DET} & Detection Error Trade-off (curve)\\ \hline
+\B{DPDP} & Digital Personal Data Protection (Act, India)\\ \hline
+\B{EER} & Equal Error Rate\\ \hline
+\B{ELA} & Error Level Analysis\\ \hline
+\B{FFT} & Fast Fourier Transform\\ \hline
+\B{FMR} & False Match Rate\\ \hline
+\B{FNMR} & False Non-Match Rate\\ \hline
+\B{GPU} & Graphics Processing Unit\\ \hline
+\B{HTTPS} & Hypertext Transfer Protocol Secure\\ \hline
+\B{IRLS} & Iteratively Reweighted Least Squares\\ \hline
+\B{JPEG} & Joint Photographic Experts Group (image format)\\ \hline
+\B{JSON} & JavaScript Object Notation\\ \hline
+\B{LA} & Logical Access (ASVspoof)\\ \hline
+\B{LED} & Light Emitting Diode\\ \hline
+\B{LFW} & Labeled Faces in the Wild\\ \hline
+\B{MTCNN} & Multi-Task Cascaded Convolutional Networks (face detector)\\ \hline
+\B{OWASP} & Open Worldwide Application Security Project\\ \hline
+\B{PAD} & Presentation Attack Detection\\ \hline
+\B{PDM} & Pulse Density Modulation\\ \hline
+\B{PSRAM} & Pseudo-Static Random Access Memory\\ \hline
+\B{RMS} & Root Mean Square (signal level)\\ \hline
+\B{SCADA} & Supervisory Control and Data Acquisition\\ \hline
+\B{SDG} & Sustainable Development Goal\\ \hline
+\B{SHA-256} & Secure Hash Algorithm, 256-bit\\ \hline
+\B{SIDTD} & Synthetic dataset of ID and Travel Documents\\ \hline
+\B{SRS} & Software Requirements Specification\\ \hline
+\B{TC} & Test Case\\ \hline
+\B{TinyML} & Tiny Machine Learning (on-device ML for microcontrollers)\\ \hline
+\B{TLS} & Transport Layer Security\\ \hline
+\B{UML} & Unified Modeling Language\\ \hline
+\B{URL} & Uniform Resource Locator\\ \hline
+\B{VPN} & Virtual Private Network\\ \hline
+\B{WBS} & Work Breakdown Structure\\ \hline
+\end{longtable}
+%==============================================================
+%                       CHAPTER 1
+%==============================================================
+\setlength{\aftergap}{24pt}\renewcommand{\arraystretch}{1.25}
+\clearpage\pagenumbering{arabic}
+\setlength{\parskip}{7pt}
+
+\pghead{INTRODUCTION}\label{ch1}\vspace{-14pt}
+\Sec{1.1 Project Overview}{s1.1}
+Attackers breach critical infrastructure through people. Instead of attacking a network, they impersonate a senior official, officer, vendor or contractor -- over a video call, over a voice call, or in person with a forged identity document -- and pressure an employee into a harmful action: granting access, approving a payment, sharing credentials, or admitting someone. Generative AI makes voice, face and documents cheap to fake in real time. Network and endpoint security never see the conversation, and biometric systems rely on enrolled databases that do not cover outsiders.
+
+The Real-Time Fraud Detection Smart Glasses system addresses this gap. The protected user is the government or CII employee. The system is decision support only: it never blocks, approves or acts. Its goal is to give the employee a real-time, privacy-preserving second opinion, with no software on locked-down systems, no access to call data and no stored biometrics. The same mechanism also protects citizens from ``digital arrest'' scams, in which fraudsters pose as police or government officials over a video or voice call; this is a secondary framing of the same problem.
+
+\textbf{Scenarios.} The wearer selects one of three scenarios in the phone app, and each scenario determines which checks are required:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{(a) Video call (flagship):} voice liveness and face liveness/deepfake detection.
+\item \textbf{(b) Voice call:} voice liveness.
+\item \textbf{(c) In person with an ID:} document authenticity and face-to-ID matching.
+\end{itemize}
+
+\textbf{Verdicts and delivery.} The checks are fused into one of four verdicts -- Trusted, Needs secondary verification, High-risk impersonation, or Insufficient evidence -- each with a recommended action. The wearer receives a phone notification with vibration and an LED pattern on the glasses (Trusted: one slow blink; Needs secondary verification: three blinks; High-risk: five fast blinks). The security team receives the same verdict on a dashboard with a hash-chained audit log and threat-intelligence matches. If the server cannot be reached, the glasses show an on-device voice verdict.
+
+\textbf{Design principles.} Three principles run through every layer. \emph{Decision support only}: the system recommends; the employee and the security team decide. \emph{Privacy by design}: uploads are deleted after each request, no biometrics are stored, features are sent instead of audio where possible, and threat indicators are stored but caller data is not. \emph{Fresh analysis}: every check uses only material presented in the current interaction, never an enrolled biometric database.
+
+\textbf{Status legend.} This report states the status of every component using three labels: \sB, \sP\ and \sF. Only items marked \sB\ are described as built. Results that are still to be measured, figures still to be produced and team information still to be supplied are shown as highlighted placeholders.
+
+\textbf{System parts and current status.} The system has seven parts, listed in Table 1.1.
+
+\Tcap{1.1: System Parts and Build Status}{tab1.1}
+\noindent\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{150pt}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{72pt}|}
+\hline
+\B{No.} & \B{Part} & \B{Description} & \B{Status}\\ \hline
+1 & Enclosure and battery & 3D-printed glasses with a latch-on pod holding the board, LiPo battery, TP4056 charger, heatsink and power switch & \sB\\ \hline
+2 & Firmware on ESP32-S3 & Voice and camera capture; LED verdict patterns & \sB\\ \hline
+3 & Edge preprocessing and TinyML & On-device voice features and voice classifier (match the server on a PC), image-quality check, offline verdict & \sB\ (board run 4 Dec)\\ \hline
+4 & Gateway and wearer app & Python gateway for Termux on an Android phone, and the wearer web app it serves & \sB (phone: 3 Dec, simulated glasses traffic)\\ \hline
+5 & Analysis service & Four modules with deployed models; scenario-aware four-verdict fusion on FastAPI & \sB\\ \hline
+6 & Security dashboard & React & \sB (checks page and security view)\\ \hline
+7 & Security layer & Device token, API key, hash-chained audit log, threat intelligence, input validation; HTTPS & \sB; HTTPS: \sP\\ \hline
+\end{tabularx}
+
+On 20 November, the glasses captured voice and an image and displayed a fused verdict on the LED (test case TC05, Section 5.4). On 27 November, the gateway, server and wearer-app path ran end to end with simulated glasses traffic in all three scenarios, including the offline fallback (Section 5.4.6).
+
+\Sub{1.1.1 Technical Terminology}{s1.1.1}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{Critical information infrastructure (CII):} the government and infrastructure systems whose employees this system protects.
+\item \textbf{Authority-impersonation attack:} an attacker poses as a senior official, officer, vendor or contractor to pressure an employee into a harmful action.
+\item \textbf{Digital arrest scam:} a fraudster poses as a police or government official over a call to extort a citizen.
+\item \textbf{Voice liveness / anti-spoofing:} distinguishing genuine speech from synthetic or converted speech.
+\item \textbf{Face liveness / deepfake detection:} distinguishing a live face from a replayed or AI-generated one.
+\item \textbf{Document tamper detection and Error Level Analysis (ELA):} detecting edits in an ID image; ELA re-compresses the image and inspects inconsistent compression error [1].
+\item \textbf{Face-to-ID matching:} comparing the live face with the photograph on the presented ID, here with the MTCNN face detector [25], 128-dimensional FaceNet embeddings and cosine similarity [2].
+\item \textbf{Presentation attack detection (PAD), APCER and BPCER:} the attack and bona-fide classification error rates defined in ISO/IEC 30107-3 [3].
+\item \textbf{FMR, FNMR and EER:} false match rate, false non-match rate and equal error rate (ISO/IEC 19795-1).
+\item \textbf{Escalation floor:} the fusion rule that prevents a failed check from being averaged away by passing checks.
+\item \textbf{Insufficient evidence:} the verdict returned when a check required by the selected scenario was not evaluated.
+\item \textbf{Score alignment and Platt scaling:} each module's output is mapped so that its threshold frozen on development data falls at 0.65, the fusion's flag line; Platt scaling [4], a logistic fit on development data, is the planned calibration refinement.
+\item \textbf{TinyML:} machine-learning inference on microcontrollers [5]. In this project it is on-device voice feature extraction and a learned logistic-regression classifier running on the ESP32-S3; no neural network or TensorFlow Lite model runs on the device.
+\item \textbf{Hash-chained audit log:} each log entry stores a hash of the previous entry, so any later edit is detectable.
+\item \textbf{Evaluation tiers T1/T2/T3:} benchmark; real-world or cross-dataset data never trained on; and recordings from the team's own device.
+\item \textbf{AASIST / AASIST-L:} a graph-attention spoofing countermeasure and its lightweight variant [6].
+\end{itemize}
+
+\Sub{1.1.2 Problem Statement}{s1.1.2}
+Employees of government and critical-infrastructure organisations can be manipulated by attackers who impersonate an authority figure over video, over voice, or in person with a forged ID. Real-time generative AI makes the impersonation convincing; existing network and endpoint controls never observe the conversation; and biometric verification depends on enrolled databases that do not include outsiders. The employee therefore has no independent, real-time check of whether the person making the request is genuine.
+
+\Sub{1.1.3 Goal}{s1.1.3}
+To give the employee a real-time, privacy-preserving second opinion on whether the person in front of them, or on the call, is genuine -- with no software on locked-down systems, no access to call data and no stored biometrics -- while leaving every decision to the employee and the security team.
+
+\Sub{1.1.4 Solution}{s1.1.4}
+The solution follows an Edge--Gateway--Cloud framework with the seven parts of Table 1.1 (Figure 4.1).
+
+\textbf{Edge (glasses).} Firmware on a XIAO ESP32-S3 Sense captures 5 s of audio at 16 kHz from the PDM microphone and 640$\times$480 JPEG frames from the OV3660 camera (\sB). Edge preprocessing computes the three voice features and runs the learned-weight voice classifier on the microcontroller, and an image-quality check (Laplacian sharpness and brightness) flags blurry or badly exposed frames; this code is built, matches the server on a PC, and ran on the board on 4 December (\sB). If the server is unreachable, the glasses show the on-device voice verdict.
+
+\textbf{Gateway (phone).} One Python program for Termux on an Android phone relays data between the glasses and the server, holding uploads in memory only, and serves the wearer app, in which the wearer selects the scenario and receives the notification and vibration. Both are built and tested end to end on a PC and on an Android phone (\sB).
+
+\textbf{Analysis service (server).} A FastAPI service exposes /voice-check and /voice-features, /face-check, /document-check and /face-to-id-sync (four modules), /risk-score (fusion), /threat-check (threat-intelligence matching), and /sessions and /sessions/verify (audit log), all \sB. Fusion is scenario-aware and uses an escalation floor and an explicit Insufficient-evidence state (\sB); calibrating module scores on development data is being added (\sP).
+
+\textbf{Security dashboard and security layer.} A React dashboard (\sB) shows verdicts, threat-intelligence matches and the hash-chained audit log. The security layer uses a device token between glasses and gateway, an API key between gateway and server, a hash-chained audit log, and input validation following the OWASP API Security Top 10 (\sB); the gateway supports HTTPS to the server, and setting up the server certificate for the demonstration is pending (\sP).
+
+Bone-conduction feedback was not purchased; it is replaced by the phone notification and vibration and is listed as future work.
+
+\Sec{1.2 Need Analysis}{s1.2}
+Impersonation of authority figures with synthetic media has already caused large losses. In a 2024 case in Hong Kong, an employee transferred about US\$25 million after a video call with deepfaked colleagues [36]; in 2019, a UK energy firm lost about \texteuro220,000 to a voice deepfake of a senior executive [37]; and in October 2024 the Prime Minister of India publicly warned citizens about ``digital arrest'' scams [38]. Regula's 2024 survey reported that 49\% of businesses had experienced audio or video deepfake fraud, against 29\% for video and 37\% for audio deepfakes in 2022 [7], and Entrust reported a 244\% year-over-year increase in digital document forgeries in 2024 [8].
+
+Existing defences do not cover this path. Network and endpoint security never see the conversation, and biometric systems compare against enrolled databases that do not include outside callers or visitors. Detection models also degrade outside the laboratory: anti-spoofing models trained on benchmarks perform much worse on real-world deepfakes [9], which this project's own results confirm (Section 5.5). A wearable that observes only what the employee already sees and hears avoids installing software on locked-down systems and avoids touching call data, which would otherwise depend on platform-specific APIs, permission-gated screen or audio capture, and call-recording consent rules. Finally, India's Digital Personal Data Protection Act 2023 favours data minimisation [10], which the system follows by deleting uploads and storing no biometrics.
+
+\Sec{1.3 Research Gaps}{s1.3}
+The literature review (Section 2.1) and the project's own experiments identify seven gaps:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textbf{G1}] \textbf{Detectors evaluated in isolation.} Voice, face and document detectors are each evaluated alone [11]--[13], so a coordinated attack can pass each one.
+\item[\textbf{G2}] \textbf{Benchmark accuracy does not transfer.} Accuracy on benchmarks does not transfer to real-world audio and video [9].
+\item[\textbf{G3}] \textbf{No microcontroller-class anti-spoofing.} Published countermeasures assume GPU or CPU deployment [5], [14].
+\item[\textbf{G4}] \textbf{Wrong protected user.} Existing tools protect businesses verifying customers [7], not employees facing impersonators.
+\item[\textbf{G5}] \textbf{ID-card PAD assumes ideal capture.} Published methods assume stationary, high-resolution cameras [13].
+\item[\textbf{G6}] \textbf{Averaging hides failures.} Averaging lets strong signals dilute a failed one, and missing checks are treated as genuine; this was the project's own prototype failure, now fixed.
+\item[\textbf{G7}] \textbf{Reliance on enrolled biometric databases,} which do not cover outsiders.
+\end{enumerate}
+
+\Sec{1.4 Problem Definition and Scope}{s1.4}
+The problem is to give a government or CII employee a real-time, privacy-preserving, decision-support verdict on whether a person presenting themselves as an authority -- over a video call, a voice call, or in person with an ID -- is genuine. The scope covers the seven parts of Table 1.1 and the three scenarios of Section 1.1.
+
+\textbf{Out of scope:} network and SCADA security; genuine but malicious insiders; replay of genuine recordings; adversarial inputs crafted against the project's models; judging the request itself (coercion language); and official letters or orders.
+
+\Sec{1.5 Assumptions and Constraints}{s1.5}
+Table 1.2 lists the assumptions and Table 1.3 the constraints.
+
+\Tcap{1.2: Assumptions}{tab1.2}
+\noindent\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}X|}
+\hline
+\B{S. No.} & \centering\B{Assumptions}\tabularnewline \hline
+\B{1} & The attacker uses free real-time tools and controls their own side of the interaction, but cannot tamper with the glasses, the gateway or the server.\\ \hline
+\B{2} & The wearer selects the scenario in the phone app.\\ \hline
+\B{3} & A 2.4 GHz phone hotspot is available.\\ \hline
+\B{4} & The server is reachable; the voice check also works offline on the glasses.\\ \hline
+\B{5} & A genuine, unforged ID presented by someone it does not belong to passes the document check; it is caught by face-to-ID matching (TC20). The mid-semester assumption that this case cannot be detected no longer holds.\\ \hline
+\end{tabularx}
+
+\Tcap{1.3: Constraints}{tab1.3}
+\noindent\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}X|}
+\hline
+\B{S. No.} & \centering\B{Constraints}\tabularnewline \hline
+\B{1} & The ESP32-S3 limits on-device models to small ones.\\ \hline
+\B{2} & The onboard PDM microphone is narrow-band.\\ \hline
+\B{3} & The board supports 2.4 GHz Wi-Fi only.\\ \hline
+\B{4} & Training uses laptop GPUs with 6 GB of memory.\\ \hline
+\B{5} & FaceForensics++ requires access approval (granted 26 November).\\ \hline
+\B{6} & No public dataset of tampered Indian IDs exists, so mock SPECIMEN IDs are used.\\ \hline
+\B{7} & Only consenting team members are recorded.\\ \hline
+\B{8} & No biometric data is retained.\\ \hline
+\end{tabularx}
+
+\Sec{1.6 Standards}{s1.6}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item ISO/IEC 30107-3:2017 for presentation-attack metrics (APCER, BPCER) [3].
+\item ISO/IEC 19795-1 for biometric performance metrics (FMR, FNMR, EER).
+\item IEEE 802.11 b/g/n (2.4 GHz) for Wi-Fi.
+\item HTTP/1.1 with TLS 1.2/1.3 (RFC 8446), JSON (RFC 8259) and multipart/form-data (RFC 7578) for data exchange.
+\item OWASP API Security Top 10 for input validation and API security.
+\item Digital Personal Data Protection Act 2023 for data handling [10].
+\item IEEE citation style for this report.
+\end{itemize}
+
+\Sec{1.7 Objectives}{s1.7}
+The following objectives were approved by the mentor/panel \ph{verify} \textit{(confirm against original proposal)}:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item To design a wearable fraud-detection system in smart glasses using an Edge--Gateway--Cloud framework.
+\item To implement on-device feature extraction for audio and visual inputs.
+\item To develop a unified multi-modal verification system combining voice, facial and document authentication.
+\item To enable real-time fraud detection with immediate risk assessments and analytics.
+\end{enumerate}
+
+\Sec{1.8 Methodology Used}{s1.8}
+The system works in eight stages (Figure 3.1): (1) capture on the glasses; (2) on-device features and TinyML voice classification; (3) relay via the phone gateway; (4) analysis by the four server modules; (5) calibrated, scenario-aware fusion; (6) verdict and recommended action to the wearer and the security team; (7) tamper-evident logging and threat-intelligence correlation; and (8) evaluation of every module on three tiers with one protocol.
+
+\textbf{Approach ladder.} For each module, approaches are tried in a fixed order: a hand-set heuristic; the same features with learned weights; a published pretrained model; a fine-tuned model; and combinations of scores. The deployed approach is the one that wins on T2 and T3, a rule fixed before results were seen, and all rungs are reported.
+
+\textbf{Evaluation tiers and rules.} T1 is a benchmark; T2 is real-world or cross-dataset data never used in training; T3 is the team's own device. The rules are: never train or tune on test data; freeze thresholds on development data; report 95\% bootstrap confidence intervals resampled by speaker, source video or source document; and use one metrics implementation for every result. Ablations include the learned-weight heuristic, training from scratch with the same pipeline, and a reproducibility run on a second GPU (RTX 4050).
+
+\Sec{1.9 Project Outcomes and Deliverables}{s1.9}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item ESP32-S3 firmware capturing voice and camera images (\sB), with on-device voice features and TinyML voice classification that match the server on a PC and ran on the board on 4 December (\sB).
+\item An analysis service with four modules and deployed models chosen by the approach ladder, scenario-aware four-verdict fusion, threat-intelligence matching and a hash-chained audit log (\sB).
+\item A phone gateway and wearer app (\sB) (on a PC and on an Android phone), and a security dashboard (\sB: checks page and security view).
+\item A three-tier evaluation of the voice module with six approaches, and benchmark and unseen-data evaluations of the face (FaceForensics++), document (SIDTD) and face-to-ID (LFW) modules with every approach reported (Section 5.5).
+\item This report. A patent disclosure and a research paper are listed in the team roles \ph{verify}.
+\end{itemize}
+
+\Sec{1.10 Novelty of Work}{s1.10}
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item The government employee is the protected user, and every action is recommend-only.
+\item Scenario-aware fusion with an escalation floor and an explicit ``Insufficient evidence'' state.
+\item Training and evaluation that model the deployment channel (codec $\rightarrow$ loudspeaker $\rightarrow$ room $\rightarrow$ low-cost microphone).
+\item On-device (TinyML) voice classification with an offline verdict.
+\item Fresh analysis only, with no biometric database.
+\item Two-audience output: a warning for the wearer, and evidence with an audit trail for the security team.
+\item A per-module approach ladder, reported in full, in which the deployed approach is chosen on real-world or unseen data rather than on the benchmark.
+\end{enumerate}
+%==============================================================
+%                       CHAPTER 2
+%==============================================================
+\Chapter{REQUIREMENT ANALYSIS}{ch2}
+\Sec{2.1 Literature Survey}{s2.1}
+The problem spans four technical areas, each with an established but independently developed body of work. \emph{Voice anti-spoofing} distinguishes genuine speech from synthetic, converted or replayed audio, with methods ranging from handcrafted spectral features to learned embeddings. \emph{Face liveness and deepfake detection} distinguishes a live subject from a replayed or AI-generated face. \emph{Document forgery detection} identifies tampering in ID images. \emph{Decision fusion} combines independent, imperfect signals into one verdict -- the gap this project's fusion logic targets, since the first three areas are usually studied and deployed in isolation.
+
+\Sub{2.1.1 Related Work}{s2.1.1}
+\textbf{Voice.} The ASVspoof challenge series [11], [15], [16] is the standard benchmark for voice anti-spoofing. Khan \textit{et al.} [14] review countermeasures from CNN-based spectral features to Transformer-based architectures and their generalisation, all assuming server-class hardware. AASIST [6] reports 0.83\% EER on ASVspoof 2019 LA, and its lightweight variant AASIST-L 0.99\%. RawBoost [17] is a data-augmentation method for raw-waveform anti-spoofing. M\"uller \textit{et al.} [9] built the In-the-Wild dataset and showed that models trained on benchmarks degrade on real-world deepfakes. Self-supervised front-ends such as wav2vec 2.0 [18] and XLS-R [19] have been applied to spoofing detection with data augmentation [20].
+
+\textbf{Face.} FaceNet [2] and ArcFace [21] are standard embedding models for face verification, reporting 99.63\% and 99.83\% accuracy on LFW [22] respectively. This project uses FaceNet through the DeepFace framework [23] with the MTCNN detector [25] for face-to-ID matching, and an EfficientNet-B0 [31] fine-tuned on FaceForensics++ [27] for deepfake detection. Face detection ranges from Haar cascades [24] to the CNN detectors MTCNN [25] and RetinaFace [26]. Tolosana \textit{et al.} [12] survey face manipulation and its detection; FaceForensics++ [27] and Celeb-DF [28] are standard manipulated-video benchmarks.
+
+\textbf{Documents.} Zanardelli \textit{et al.} [29] survey deep-learning image forgery detection; SIDTD [30] provides synthetic ID and travel documents to address the scarcity of forged-document data; Tapia \textit{et al.} [13] review more than 50 ID-card PAD methods, all assuming stationary, high-resolution cameras. Error Level Analysis [1] with learned weights and a fine-tuned EfficientNet [31] are the document approaches compared in this project.
+
+\textbf{Edge and training.} TinyML [5], [32], [33] establishes on-device inference on microcontrollers, motivated mainly by privacy and latency. Platt scaling [4] calibrates classifier scores, and weight averaging [34] is a training technique for wider optima.
+
+Table 2.1 summarises the literature reviewed by each team member.
+
+\Tcap{2.1: Literature Survey Findings}{tab2.1}
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}\language=0 % allow hyphenation inside this narrow table
+\noindent\begin{longtable}{|>{\raggedright\arraybackslash}p{16pt}|>{\raggedright\arraybackslash}p{46pt}|>{\raggedright\arraybackslash}p{44pt}|>{\raggedright\arraybackslash}p{80pt}|>{\raggedright\arraybackslash}p{54pt}|>{\raggedright\arraybackslash}p{80pt}|>{\raggedright\arraybackslash}p{46pt}|}
+\hline
+\B{S. No.} & \B{Roll Number} & \B{Name} & \B{Paper Title} & \B{Tools/ Technology} & \B{Findings} & \B{Citation}\\ \hline
+\endhead
+1 & 102303100 & Jeevant Verma & ASVspoof 2019 and ASVspoof 5 & Benchmark protocol & Standard evaluation protocol and benchmark for voice anti-spoofing & Todisco \textit{et al.}, Wang \textit{et al.} [11], [15], [16]\\ \hline
+2 & 102303100 & Jeevant Verma & Battling Voice Spoofing: A Review and Generalizability Evaluation & CNN, Transformer models & No microcontroller-\allowbreak class countermeasure inference explored & Khan \textit{et al.} [14]\\ \hline
+3 & 102303505 & Lakshita Gupta & FaceNet: A Unified Embedding for Face Recognition and Clustering & 128-d embeddings & 99.63\% LFW accuracy & Schroff \textit{et al.} [2]\\ \hline
+4 & 102303505 & Lakshita Gupta & ArcFace: Additive Angular Margin Loss for Deep Face Recognition & Additive angular margin loss & 99.83\% LFW accuracy & Deng \textit{et al.} [21]\\ \hline
+5 & 102303505 & Lakshita Gupta & DeepFakes and Beyond: A Survey of Face Manipulation and Fake Detection & Taxonomy of manipulations & Categorises face synthesis, swap and attribute attacks & Tolosana \textit{et al.} [12]\\ \hline
+6 & 102303505 & Lakshita Gupta & FaceForensics++: Learning to Detect Manipulated Facial Images & Video benchmark & 1,000 original videos manipulated with four methods & R\"ossler \textit{et al.} [27]\\ \hline
+7 & 102303278 & Aniket Saxena & Image Forgery Detection: A Survey of Recent Deep-Learning Approaches & Copy-move, splicing, inpainting CNNs & Deep learning applicable to document images & Zanardelli \textit{et al.} [29]\\ \hline
+8 & 102303278 & Aniket Saxena & Synthetic Dataset of ID and Travel Documents (SIDTD) & Synthetic ID and travel documents & Addresses scarcity of forged-document data & Boned \textit{et al.} [30]\\ \hline
+9 & 102303278 & Aniket Saxena & Identity Card Presentation Attack Detection: A Systematic Review & 50+ PAD methods & All assume stationary, high-resolution cameras & Tapia \textit{et al.} [13]\\ \hline
+10 & 102317061 & Yuvansh Pathak & TinyML: Machine Learning with TensorFlow Lite on Arduino and Ultra-Low-Power Microcontrollers & TensorFlow Lite Micro & On-device inference feasibility & Warden and Situnayake [5]\\ \hline
+11 & 102317061 & Yuvansh Pathak & TinyML and On-Device Inference: A Survey of Applications & 779 studies surveyed & Privacy and latency are primary motivations & Capogrosso \textit{et al.} [32]\\ \hline
+12 & 102303720 & Mannat Kaur Miglani & Emerging Trends in TinyML: A Review & Hybrid edge-cloud pattern & Pattern established for constrained deployments & Velasquez-\allowbreak Henao \textit{et al.} [33]\\ \hline
+13 & 102303100 & Jeevant Verma & AASIST & Graph attention & 0.83\% EER (AASIST-L 0.99\%) on ASVspoof 2019 LA & Jung \textit{et al.} [6]\\ \hline
+14 & 102303100 & Jeevant Verma & RawBoost & Raw-audio boosting & Used in channel-aware training (p = 0.5) & Tak \textit{et al.} [17]\\ \hline
+15 & 102303100 & Jeevant Verma & Does audio deepfake detection generalize? & In-the-Wild dataset & Benchmark-trained detectors degrade on real-world deepfakes & M\"uller \textit{et al.} [9]\\ \hline
+\end{longtable}
+\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.25}\language=\langwohyphens
+\vspace{-6pt}
+
+\Sub{2.1.2 Research Gaps of Existing Literature}{s2.1.2}
+The surveyed literature shares five limitations, corresponding to gaps G1, G2, G3, G5 and G7 of Section 1.3. Voice, face and document detectors are each developed and reported in isolation [11]--[13]. Benchmark accuracy does not transfer to real-world audio [9]. Countermeasures assume server-class hardware rather than a microcontroller [14], and ID-card PAD assumes stationary, high-resolution capture [13]. Face verification relies on comparing against enrolled references, which do not exist for an outside caller or visitor.
+
+\Sub{2.1.3 Detailed Problem Analysis}{s2.1.3}
+An authority-impersonation attack succeeds when three conditions hold together. First, the attacker can fake the signal the employee relies on -- a voice on a call, a face on a video call, or an ID card in person -- cheaply and in real time with generative AI. Second, no existing control observes the interaction: network and endpoint security inspect traffic and devices, not the conversation, and installing software on locked-down government systems is often not possible. Third, the employee acts under pressure before any check can happen.
+
+A practical countermeasure must therefore work at the point of interaction, need no access to call data or enrolled databases, and return a verdict quickly enough to influence the employee's decision. Because the relevant evidence differs by scenario, the checks that are meaningful also differ: a video call allows voice and face checks; a voice call allows only a voice check; an in-person visit allows document and face-to-ID checks. A fusion that ignores this either averages away a failed check or treats a check that was never run as passed -- the failure observed in this project's own prototype (G6).
+
+\Sub{2.1.4 Survey of Tools and Technologies Used}{s2.1.4}
+\textbf{Firmware:} C++ on the Arduino framework over ESP-IDF 5.x, built with PlatformIO and the pioarduino platform, because the official PlatformIO platform was stuck on ESP-IDF 4.4 with no PDM driver; esp32-camera and ArduinoJson. \textbf{Server:} Python, FastAPI, Uvicorn, NumPy, SciPy, soundfile, OpenCV, DeepFace (FaceNet, TensorFlow) with MTCNN, PyTorch (TorchScript on the CPU for the face model) and SQLite. \textbf{Training:} PyTorch with CUDA and mixed precision, AASIST (MIT licence), torchvision EfficientNet-B0, custom augmentation and the project's own metrics module. \textbf{Gateway:} Python (FastAPI, httpx) for Termux. \textbf{Wearer app and dashboard:} React 19, Vite and Tailwind CSS. \textbf{Hardware for training:} laptops with RTX 3050/4050 GPUs (6 GB). \textbf{Version control:} Git/GitHub.
+
+\Sub{2.1.5 Summary}{s2.1.5}
+This work builds on established components -- the ASVspoof benchmarks [11], [15], [16], AASIST-L [6], RawBoost [17], FaceNet through DeepFace [2], [23], ELA [1] and TinyML [5] -- and differs from prior work in four ways: it protects the employee rather than a business verifying customers; it fuses checks by scenario with an escalation floor and an Insufficient-evidence state instead of evaluating each in isolation; it evaluates every module on benchmark, real-world and own-device tiers with one protocol, modelling the deployment channel; and it runs a voice classifier on the microcontroller with no biometric database.
+
+\Sec{2.3 Software Requirements Specification}{s2.3}
+\Sub{2.3.1 Introduction}{s2.3.1}
+\SubSub{2.3.1.1 Purpose}{s2.3.1.1}
+This SRS defines the functional and non-functional requirements of the Real-Time Fraud Detection Smart Glasses system as built and as targeted.
+\SubSub{2.3.1.2 Intended Audience and Reading Suggestions}{s2.3.1.2}
+The document is intended for the project mentor, the evaluation panel and the team. Readers new to the project should read Chapter 1 first.
+\SubSub{2.3.1.3 Project Scope}{s2.3.1.3}
+In scope are the seven parts of Table 1.1 and the three scenarios: video call (flagship), voice call, and in person with an ID. Out of scope are network and SCADA security, genuine but malicious insiders, replay of genuine recordings, adversarial inputs crafted against the models, judging the request itself (coercion language), and official letters or orders.
+
+\Sub{2.3.2 Overall Description}{s2.3.2}
+\SubSub{2.3.2.1 Product Perspective}{s2.3.2.1}
+The product is a new, self-contained system of three cooperating tiers -- glasses (edge), phone gateway, and analysis server with dashboard -- as shown in Figure 4.1. It is decision support only and does not integrate with or act on any organisational system.
+\SubSub{2.3.2.2 Product Features}{s2.3.2.2}
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item Scenario selection by the wearer in the phone app.
+\item Voice liveness, face liveness/deepfake, document-tamper and face-to-ID modules.
+\item Calibrated, scenario-aware fusion into four verdicts with a recommended action.
+\item Delivery by phone notification and vibration, LED patterns, and the security dashboard.
+\item On-device voice verdict when the server is unreachable.
+\item Threat-intelligence matching of phone numbers and URLs.
+\item Hash-chained, verifiable audit log.
+\end{itemize}
+
+\Sub{2.3.3 External Interface Requirements}{s2.3.3}
+\SubSub{2.3.3.1 User Interfaces}{s2.3.3.1}
+The wearer app (a mobile web page served by the Termux gateway) for scenario selection, notification and vibration; LED patterns on the glasses; and the React security dashboard for the security team.
+\SubSub{2.3.3.2 Hardware Interfaces}{s2.3.3.2}
+XIAO ESP32-S3 Sense (ESP32-S3R8, 240 MHz dual core, 8 MB PSRAM, 8 MB flash); PDM microphone (GPIO 41 data, GPIO 42 clock); OV3660 camera; BOOT button on GPIO 0; LED on GPIO 21; 3.7 V LiPo battery charged through a TP4056 module, with a power switch and a heatsink, in a 3D-printed latch-on pod; 2.4 GHz Wi-Fi only. Capture is 5 s of audio at 16 kHz (80,000 samples) and 640$\times$480 JPEG frames, with uploads of at most about 60 KB per frame.
+
+Figure 2.1 shows the board's pin assignment. The project uses the onboard PDM microphone (GPIO 41 data, GPIO 42 clock), the OV3660 camera on the DVP interface of the Sense expansion board, the user LED (GPIO 21), the BOOT button (GPIO 0) and the battery pads on the underside of the board.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=0.70\textwidth]{fig_xiao_pinout_front.png}\hfill
+\includegraphics[width=0.27\textwidth]{fig_xiao_pinout_back.png}\\[2pt]
+\Fcap{2.1: XIAO ESP32-S3 Sense Pin Assignment: (a) Front with Camera Board, (b) Underside with Battery Pads (Source: Seeed Studio [39])}{fig2.1}
+\end{minipage}\end{center}
+\SubSub{2.3.3.3 Software Interfaces}{s2.3.3.3}
+Table 2.2 lists the server API, which exchanges multipart/form-data uploads and JSON responses over HTTPS.
+
+\Tcap{2.2: Server API}{tab2.2}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{110pt}|>{\raggedright\arraybackslash}X|}
+\hline
+\B{Endpoint} & \B{Purpose}\\ \hline
+/voice-check & Voice liveness score\\ \hline
+/face-check & Face liveness / deepfake score\\ \hline
+/document-check & Document tamper score\\ \hline
+/voice-features & Voice liveness from the features computed on the glasses\\ \hline
+/face-to-id-sync & Face-to-ID match (MTCNN detector, FaceNet 128-d embeddings, cosine similarity)\\ \hline
+/risk-score & Scenario-aware fusion and verdict\\ \hline
+/threat-check & Threat-intelligence match for phone numbers and URLs\\ \hline
+/sessions & Audit-log entries\\ \hline
+/sessions/verify & Verification of the audit-log hash chain\\ \hline
+/sessions/head & Latest hash of the audit chain\\ \hline
+\end{tabularx}
+
+The gateway exposes /edge/cycle and /edge/ping to the glasses (device token required) and /app/session, /app/status, /app/history and the WebSocket /app/stream to the wearer app.
+
+\Sub{2.3.4 Other Non-functional Requirements}{s2.3.4}
+\SubSub{2.3.4.1 Performance Requirements}{s2.3.4.1}
+Targets: voice result about 2 s after the 5 s clip; fused verdict about 10 s; on-device feature extraction under 1 s. Measured on a PC with simulated glasses traffic (27 November), the gateway returned a verdict 1.0--2.4 s after receiving a cycle with voice and face checks, and 7.4 s when face-to-ID matching was included; the glasses wait at most 20 s, and the gateway answers within 17 s. On the glasses (4 December) the verdict arrived 1.6--3.1 s after each 5-s clip, about 7--8 s after speech began; the on-device voice features took 1.30 s, missing the 1-s target (Section 5.4.6).
+\SubSub{2.3.4.2 Safety Requirements}{s2.3.4.2}
+The system is decision support only: it never blocks, approves or acts, so a wrong verdict cannot itself perform a harmful action. Each verdict carries a recommended action for the employee and the security team.
+\SubSub{2.3.4.3 Security Requirements}{s2.3.4.3}
+A device token authenticates the glasses to the gateway; an API key authenticates the gateway to the server (HTTPS is supported by the gateway; the server certificate for the demonstration is pending); a hash-chained audit log makes tampering detectable; and inputs are validated following the OWASP API Security Top 10. For privacy, uploads are deleted after each request, no biometrics are stored, features are sent instead of audio, and threat indicators are stored but caller data is not.
+
+\Sec{2.4 Cost Analysis}{s2.4}
+Table 2.3 lists the hardware cost incurred.
+
+\Tcap{2.3: Cost Analysis}{tab2.3}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|r|}
+\hline
+\B{Component} & \B{Cost (Rs.)}\\ \hline
+XIAO ESP32-S3 Sense & 1,731.80\\ \hline
+32 GB SD card & 650.50\\ \hline
+Breadboard and jumper wires & 259.40\\ \hline
+TP4056 LiPo charger module & 120.15\\ \hline
+3.7 V LiPo battery & 379.70\\ \hline
+\B{Total (incurred)} & \B{3,141.55}\\ \hline
+3D-printed enclosure & Rs.~0 (provided at no cost to the team)\\ \hline
+\end{tabularx}
+
+Bone-conduction feedback was not purchased. All software is open source, and the server costs Rs.~0 because it runs on a team laptop. The TP4056 module charges the LiPo inside the enclosure.
+
+\clearpage
+\Sec{2.5 Risk Analysis}{s2.5}
+Table 2.4 lists the risks that occurred or were identified during development and their status.
+
+\Tcap{2.4: Risk Analysis}{tab2.4}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{150pt}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{70pt}|}
+\hline
+\B{Risk} & \B{Mitigation} & \B{Status}\\ \hline
+Benchmark accuracy does not transfer to real-world audio (observed: 0.99\% $\rightarrow$ 44.45\% EER) & Three-tier evaluation; deploy the approach that wins on T2 and T3 & Occurred; mitigated\\ \hline
+Narrow-band PDM microphone broke the hand-set voice heuristic & Learned weights, channel-aware training, own-device tests & Occurred; mitigated\\ \hline
+Averaging hid failed checks & Escalation floor and Insufficient-evidence state & Occurred; fixed\\ \hline
+A missing check masked a failed one (Insufficient evidence instead of High-risk) & A failed check or threat match is reported even when another required check is missing; covered by tests & Occurred; fixed\\ \hline
+OV3660 camera hung at initialisation and produced upside-down frames & Background initialisation task and vertical flip & Occurred; fixed\\ \hline
+Wi-Fi: 5 GHz hotspot invisible, weak signal, client isolation, VPN interference & 2.4 GHz hotspot, retries, disconnect-reason logging, VPN off & Occurred; mitigated\\ \hline
+Face-to-ID pipeline rejects many genuine pairs (64.50\% FNMR at the 0.65 flag threshold) & MTCNN detector and a threshold set for 1\% FMR: EER 16.00\% $\rightarrow$ 8.20\% & Occurred; mitigated\\ \hline
+Fine-tuned document CNN does not transfer to unseen ID types (47.72\% EER) & Deploy the learned-weight ELA model (18.09\%); own-device mock-ID test & Occurred; mitigated\\ \hline
+Face-to-ID models loaded on first use (about 15 s), over the gateway's 17 s budget & Models loaded at server start-up (first cycle 7.4 s) & Occurred; fixed\\ \hline
+FaceForensics++ access approval & Requested; granted 26 November & Resolved\\ \hline
+GPU memory spill, throttling and killed background jobs & Batch $\leq$ 16 for scoring, train on AC power, detached resumable training & Occurred; mitigated\\ \hline
+\end{tabularx}
+%==============================================================
+%                       CHAPTER 3
+%==============================================================
+\Chapter{METHODOLOGY ADOPTED}{ch3}
+\Sec{3.1 Investigative Techniques}{s3.1}
+\textbf{Investigative Technique Involved: EXPERIMENTAL.}
+
+This is an experimental project. Each detection module is built, trained or configured, and then tested against held-out data under controlled conditions, with the approach as the independent variable and error rates (EER, APCER/BPCER, FMR/FNMR) and genuine-clip rejections as the dependent variables. A comparative element is built into the experiment: for every module, a fixed ladder of approaches -- hand-set heuristic, the same features with learned weights, a published pretrained model, a fine-tuned model, and score combinations -- is compared under one protocol, and the approach to deploy is chosen by a rule fixed before any result was seen: the one that wins on real-world (T2) and own-device (T3) data.
+
+The protocol has three tiers. T1 is a benchmark (ASVspoof 2019 LA for voice, FaceForensics++ for face, SIDTD for documents, LFW for face-to-ID); T2 is real-world or unseen data that is never used for training (In-the-Wild for voice; two document types held out of training for documents); and T3 is recordings from the team's own glasses. No model is trained or tuned on test data; thresholds are frozen on development data; 95\% confidence intervals are obtained by bootstrap resampling by speaker; and every number is produced by the same metrics implementation.
+
+Ablations isolate the effect of each choice: the learned-weight version of the heuristic tests whether the heuristic's features or its hand-set weights were at fault; training AASIST-L from scratch with the same pipeline tests whether pretraining helps; and a reproducibility run on a second GPU (RTX 4050) tests whether the from-scratch result is stable.
+\clearpage
+\Sec{3.2 Proposed Solution}{s3.2}
+The proposed solution is a seven-part Edge--Gateway--Cloud system (Table 1.1, Figure 4.1) that processes each interaction in the eight stages shown in Figure 3.1. The four analysis modules are summarised in Table 3.1, and the fusion algorithm is given in Section 5.3.2.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=5mm and 5mm,
+  box/.style={draw, rounded corners=3pt, minimum width=96pt, minimum height=42pt, align=center, text width=90pt, font=\fontsize{9}{10.5}\selectfont},
+  built/.style={box, fill=green!12, draw=green!45!black},
+  part/.style={box, fill=orange!12, draw=orange!60!black},
+  arr/.style={-{Stealth[length=2.4mm]}, thick, gray!70!black}]
+\node[built] (s1) {\textbf{1. Capture}\\ voice + image on glasses};
+\node[built, right=of s1] (s2) {\textbf{2. On-device}\\ features, quality gate, TinyML voice};
+\node[built, right=of s2] (s3) {\textbf{3. Relay}\\ phone gateway};
+\node[built, right=of s3] (s4) {\textbf{4. Analysis}\\ four server modules};
+\node[built, below=9mm of s4] (s5) {\textbf{5. Fusion}\\ scenario-aware, escalation floor};
+\node[built, left=of s5] (s6) {\textbf{6. Verdict + action}\\ wearer and security team};
+\node[built, left=of s6] (s7) {\textbf{7. Logging}\\ hash chain + threat intel};
+\node[part, left=of s7] (s8) {\textbf{8. Evaluation}\\ T1 / T2 / T3, one protocol};
+\draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4);
+\draw[arr] (s4)--(s5); \draw[arr] (s5)--(s6); \draw[arr] (s6)--(s7);
+\draw[arr, dashed] (s7)--(s8);
+\end{tikzpicture}}\\[4pt]
+{\setstretch{1}\fontsize{9}{11}\selectfont Green: built \& verified \quad Orange: being built (stage 8: own-device tier recorded for video calls; in-person set pending)}\\[4pt]
+\Fcap{3.1: Eight-Stage Methodology with Build Status}{fig3.1}
+\end{minipage}\end{center}
+
+\Tcap{3.1: Analysis Modules}{tab3.1}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{82pt}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{70pt}|>{\raggedright\arraybackslash}p{60pt}|}
+\hline
+\B{Module} & \B{Technique} & \B{Endpoint} & \B{Status}\\ \hline
+Voice liveness & Three features (high-frequency energy ratio, spectral-centroid std, frame-energy variance) with learned-weight logistic regression (deployed); AASIST-L variants evaluated & /voice-check & \sB\\ \hline
+Face liveness / deepfake & EfficientNet-B0 fine-tuned on FaceForensics++ face crops (deployed); hand-set heuristic (Haar gate, Laplacian variance, FFT ratio, chroma variance) and its learned-weight version reported & /face-check & \sB; own device: Section 5.5\\ \hline
+Document tamper & ELA at JPEG quality 90 (mean, std) with learned weights (deployed); hand-set ELA rule and fine-tuned EfficientNet-B0 reported & /document-check & \sB; mock IDs: Section 5.5\\ \hline
+Face-to-ID & FaceNet via DeepFace with the MTCNN detector, 128-d embeddings, cosine similarity, threshold set for 1\% FMR & /face-to-id-sync & \sB; mock IDs: Section 5.5\\ \hline
+\end{tabularx}
+
+\Sec{3.3 Work Breakdown Structure}{s3.3}
+Table 3.2 lists the work packages and their status.
+
+\Tcap{3.2: Work Breakdown Structure}{tab3.2}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{120pt}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{85pt}|}
+\hline
+\B{Work Package} & \B{Deliverable} & \B{Status}\\ \hline
+Enclosure and battery & 3D-printed glasses and latch-on pod with battery, charger, heatsink and switch & \sB; provided at no cost to the team\\ \hline
+Firmware & Voice and camera capture; OV3660 orientation fixed & \sB\\ \hline
+Edge preprocessing and TinyML & Voice features and classifier on device; image-quality check; offline verdict & \sB\ (board run 4 Dec; features 1.30 s)\\ \hline
+Gateway and wearer app & Python gateway for Termux and wearer web app & \sB on a PC and on an Android phone (3 Dec)\\ \hline
+Analysis modules & Four modules on FastAPI with deployed models & \sB\\ \hline
+Fusion & Four-verdict, scenario-aware fusion with escalation floor & \sB; own-device verdicts reported\\ \hline
+Security layer & Device token, API key, hash-chained audit log, threat intelligence, input validation; HTTPS & \sB; HTTPS \sP\\ \hline
+Security dashboard & React dashboard and security view & \sB\\ \hline
+Voice evaluation & Six approaches on T1, T2 and T3 & Results reported\\ \hline
+Face, document and face-to-ID evaluation & Benchmark, unseen-data, own-device and own-media results reported; in-person set not recorded & Results reported\\ \hline
+End-to-end tests & Latency, upload reliability, notification & \sB\ (4 Dec: 1.6--3.1 s; 58/59 cycles)\\ \hline
+Bone-conduction feedback & Not purchased & \sF\\ \hline
+\end{tabularx}
+
+Figure 3.2 shows the schedule as carried out, with status as of 4 December. No project work is shown for September and early October \ph{verify} \textit{(team to confirm the reason, e.g. examinations)}.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=\textwidth]{fig_gantt_actual.png}\\[2pt]
+\Fcap{3.2: Project Gantt Chart (July--December 2026)}{fig3.2}
+\end{minipage}\end{center}
+
+\Sec{3.4 Tools and Technologies Used}{s3.4}
+Table 3.3 lists the tools by layer; the reasons for the main choices are given in Section 2.1.4.
+
+\Tcap{3.3: Tools and Technologies}{tab3.3}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{75pt}|>{\raggedright\arraybackslash}X|}
+\hline
+\B{Layer} & \B{Tools}\\ \hline
+Firmware & C++ (Arduino framework on ESP-IDF 5.x), PlatformIO + pioarduino, esp32-camera, ArduinoJson\\ \hline
+Server & Python, FastAPI, Uvicorn, NumPy, SciPy, soundfile, OpenCV, DeepFace (FaceNet, TensorFlow), MTCNN, PyTorch (TorchScript), SQLite\\ \hline
+Training & PyTorch (CUDA, mixed precision), AASIST (MIT), torchvision EfficientNet-B0, custom augmentation, own metrics module\\ \hline
+Gateway & Python (FastAPI, httpx) for Termux\\ \hline
+Wearer app and dashboard & React 19, Vite, Tailwind CSS\\ \hline
+Hardware & XIAO ESP32-S3 Sense; laptops with RTX 3050/4050 (6 GB)\\ \hline
+Collaboration & Git/GitHub\\ \hline
+\end{tabularx}
+%==============================================================
+%                       CHAPTER 4
+%==============================================================
+\Chapter{DESIGN SPECIFICATIONS}{ch4}
+\Sec{4.1 System Architecture}{s4.1}
+Figure 4.1 shows the seven parts of the system across the three tiers and the security controls on each link. The glasses capture and preprocess; the phone gateway relays and hosts the wearer app; the server analyses, fuses, logs and serves the security dashboard. The mid-semester ``browser prototype'' and ``end-product'' pipeline figures are replaced by this figure, because the glasses now reach the server end to end (TC05).
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  tier/.style={draw, thick, rounded corners=4pt, minimum width=150pt, minimum height=200pt, anchor=north},
+  comp/.style={draw, rounded corners=2pt, align=center, text width=128pt, font=\fontsize{9}{10.5}\selectfont, inner sep=3pt},
+  built/.style={comp, fill=green!12, draw=green!45!black},
+  part/.style={comp, fill=orange!12, draw=orange!60!black},
+  fut/.style={comp, fill=gray!10, draw=gray!60, dashed},
+  arr/.style={{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}, thick, gray!70!black},
+  lab/.style={font=\fontsize{8}{9.5}\selectfont, align=center, fill=white, inner sep=1pt}]
+\node[tier] (g) at (0,0) {}; \node[font=\bfseries\fontsize{10}{12}\selectfont, below=3pt of g.north] (gt) {Edge: Smart Glasses};
+\node[built, below=4pt of gt] (g1) {(2) Firmware: 5 s / 16 kHz audio, 640$\times$480 JPEG};
+\node[built, below=4pt of g1] (g2) {(3) Edge preprocessing: features, quality gate, TinyML voice, offline verdict};
+\node[built, below=4pt of g2] (g3) {LED verdict patterns};
+\node[built, below=4pt of g3] (g4) {(1) Enclosure + LiPo battery};
+\node[tier] (p) at (7.4,0) {}; \node[font=\bfseries\fontsize{10}{12}\selectfont, below=3pt of p.north] (pt) {Gateway: Android Phone};
+\node[built, below=4pt of pt] (p1) {(4) Python gateway (Termux; verified on a phone)};
+\node[built, below=4pt of p1] (p2) {Wearer app (web app): scenario selection};
+\node[built, below=4pt of p2] (p3) {Notification + vibration};
+\node[fut, below=4pt of p3] (p4) {Bone-conduction feedback (future work)};
+\node[tier, minimum height=230pt] (s) at (14.8,0) {}; \node[font=\bfseries\fontsize{10}{12}\selectfont, below=3pt of s.north] (st) {Server: Analysis Service};
+\node[built, below=4pt of st] (s1) {(5) Four modules: /voice-check, /face-check, /document-check, /face-to-id-sync};
+\node[built, below=4pt of s1] (s2) {/risk-score: four-verdict fusion};
+\node[built, below=4pt of s2] (s3) {/threat-check: threat intelligence};
+\node[built, below=4pt of s3] (s4) {/sessions, /sessions/verify: hash-chained audit log (SQLite)};
+\node[part, below=4pt of s4] (s5) {(6) Security dashboard (React): checks page and security view built};
+\draw[arr] (g.east |- g2) -- node[lab, above=2pt]{2.4 GHz Wi-Fi\\device token} (p.west |- g2);
+\draw[arr] (p.east |- g2) -- node[lab, above=2pt]{(7) API key\\HTTP(S)} (s.west |- g2);
+\end{tikzpicture}}\\[4pt]
+{\setstretch{1}\fontsize{9}{11}\selectfont Green: built \& verified \quad Orange: being built \quad Grey dashed: future work \quad (n) = part number in Table 1.1}\\[4pt]
+\Fcap{4.1: System Architecture: Seven Parts Across Edge, Gateway and Server}{fig4.1}
+\end{minipage}\end{center}
+
+Each scenario requires a fixed set of checks (Table 4.1). If a required check is not evaluated, the verdict is Insufficient evidence rather than an average of the checks that did run -- unless a check that did run has already failed or a threat-intelligence indicator matched, in which case that failure is reported.
+
+\Tcap{4.1: Scenarios and Required Checks}{tab4.1}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{120pt}|>{\raggedright\arraybackslash}X|}
+\hline
+\B{Scenario (selected by wearer)} & \B{Required checks}\\ \hline
+(a) Video call (flagship) & Voice liveness + face liveness/deepfake\\ \hline
+(b) Voice call & Voice liveness\\ \hline
+(c) In person with ID & Document authenticity + face-to-ID\\ \hline
+\end{tabularx}
+
+Table 4.2 lists the four verdicts and how each reaches the wearer.
+
+\Tcap{4.2: Verdicts and Delivery}{tab4.2}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{120pt}|>{\raggedright\arraybackslash}p{110pt}|>{\raggedright\arraybackslash}X|}
+\hline
+\B{Verdict} & \B{LED on glasses} & \B{Recommended action}\\ \hline
+Trusted & One slow blink & No impersonation indicators found. Proceed, following normal procedure.\\ \hline
+Needs secondary verification & Three blinks & Do not act yet. End the call and call back on a number from the official directory (in person: verify the ID with the issuing office or a second officer first).\\ \hline
+High-risk impersonation & Five fast blinks & Likely impersonation. Do not share information, approve requests or make payments; end the call and report it to the security team (in person: do not grant access; keep the visitor at the desk and contact security).\\ \hline
+Insufficient evidence & Two long blinks & Not enough evidence for a verdict: capture again, or verify through another channel before acting.\\ \hline
+\end{tabularx}
+
+All verdicts are also sent as a phone notification with vibration and recorded in the hash-chained audit log, with any threat-intelligence matches, for the security dashboard. If the gateway cannot be reached, the glasses show one long blink followed by the pattern of the on-device voice verdict.
+
+\clearpage
+\Sec{4.2 Design Level Diagrams}{s4.2}
+This section gives the use-case, sequence and state-chart views of the revised design. They replace the mid-semester diagrams, which showed the earlier SAFE/SUSPICIOUS/FRAUD verdicts and bone-conduction feedback.
+
+Figure 4.2 is the use-case diagram. The employee wears the glasses, selects the scenario and receives the verdict; the caller or visitor is the source of the voice, face and ID that are checked; the security team reviews verdicts, evidence and the audit log. Each check is included in the fusion use case only when the selected scenario requires it.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  uc/.style={draw, ellipse, align=center, font=\fontsize{9}{10.5}\selectfont, minimum width=110pt, minimum height=30pt, inner sep=1pt},
+  actor/.style={align=center, font=\fontsize{9}{10.5}\selectfont},
+  lnk/.style={thick, gray!70!black},
+  inc/.style={-{Stealth[length=2mm]}, dashed, gray!70!black},
+  lab/.style={font=\fontsize{7.5}{9}\selectfont, fill=white, inner sep=1pt}]
+\node[draw, thick, rounded corners=4pt, minimum width=330pt, minimum height=330pt] (sys) at (0,0) {};
+\node[font=\bfseries\fontsize{10}{12}\selectfont, below=3pt of sys.north] {Real-Time Fraud Detection Smart Glasses};
+\node[uc] (sel) at (-3.3,4.2) {Select scenario};
+\node[uc] (rec) at (2.3,4.2) {Receive verdict\\(notification, vibration, LED)};
+\node[uc] (v) at (-3.3,1.9) {Check voice liveness};
+\node[uc] (f) at (-3.3,0.4) {Check face liveness / deepfake};
+\node[uc] (d) at (-3.3,-1.1) {Check document tamper};
+\node[uc] (i) at (-3.3,-2.6) {Match face to ID};
+\node[uc] (fu) at (2.3,1.6) {Fuse checks into verdict};
+\node[uc] (ti) at (2.3,-0.2) {Match threat intelligence};
+\node[uc] (log) at (2.3,-2.0) {Log session (hash chain)};
+\node[uc] (rev) at (2.3,-3.9) {Review verdicts, evidence\\and audit log};
+\node[actor] (emp) at (-8.3,3.2) {\Large$\bigcirc$\\[-2pt]\rule{0.6pt}{14pt}\\Employee\\(wearer)};
+\node[actor] (sub) at (-8.3,-1.4) {\Large$\bigcirc$\\[-2pt]\rule{0.6pt}{14pt}\\Caller / visitor\\(being checked)};
+\node[actor] (sec) at (8.2,-3.6) {\Large$\bigcirc$\\[-2pt]\rule{0.6pt}{14pt}\\Security team};
+\draw[lnk] (emp)--(sel.west); \draw[lnk] (emp)--(rec.north west);
+\draw[lnk] (sub)--(v.west); \draw[lnk] (sub)--(f.west); \draw[lnk] (sub)--(d.west); \draw[lnk] (sub)--(i.west);
+\draw[lnk] (sec)--(rev.east);
+\draw[inc] (fu) -- node[lab]{\guillemotleft include\guillemotright} (v.east);
+\draw[inc] (fu) -- (f.east); \draw[inc] (fu) -- (d.east); \draw[inc] (fu) -- (i.east);
+\draw[inc] (fu) -- node[lab]{\guillemotleft include\guillemotright} (ti);
+\draw[inc] (fu) -- (log);
+\draw[inc] (sel.east) -- node[lab]{\guillemotleft decides required checks\guillemotright} (fu.north west);
+\draw[inc] (fu) -- (rec);
+\end{tikzpicture}}\\[4pt]
+\Fcap{4.2: Use Case Diagram}{fig4.2}
+\end{minipage}\end{center}
+
+Figure 4.3 is a sequence diagram for the flagship video-call scenario. The glasses capture a voice clip and a frame and send them through the gateway; the server runs the required modules, fuses the results, checks threat intelligence and logs the session; the verdict returns to the phone and to the LED. Messages for parts that are still being built are drawn dashed.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  hd/.style={draw, fill=gray!10, minimum width=70pt, minimum height=24pt, align=center, font=\fontsize{8.5}{10}\selectfont},
+  msg/.style={-{Stealth[length=2.2mm]}, thick},
+  wip/.style={-{Stealth[length=2.2mm]}, thick, dashed, orange!70!black},
+  ml/.style={font=\fontsize{7.5}{9}\selectfont, above, align=center, inner sep=1pt, fill=white}]
+\foreach \x/\n/\t in {0/w/Employee,2.9/g/Glasses,5.8/p/Phone gateway,8.7/m/Server modules,11.6/r/Server fusion\\and logging,14.5/d/Security\\dashboard}{
+  \node[hd] (\n) at (\x,0) {\t};
+  \draw[gray!60, dashed] (\x,-0.45) -- (\x,-10.6);}
+\draw[msg] (0,-1.0) -- node[ml]{select scenario (a)} (5.8,-1.0);
+\draw[msg] (2.9,-1.7) -- ++(0.5,0) -- ++(0,-0.4) node[ml, right, xshift=2pt, yshift=6pt]{capture 5 s audio + JPEG} -- ++(-0.5,0);
+\draw[msg] (2.9,-2.5) -- ++(0.5,0) -- ++(0,-0.4) node[ml, right, xshift=2pt, yshift=6pt]{features + quality gate} -- ++(-0.5,0);
+\draw[msg] (2.9,-3.45) -- node[ml]{upload (device token)} (5.8,-3.45);
+\draw[msg] (5.8,-3.9) -- node[ml]{/voice-features, /face-check (API key)} (8.7,-3.9);
+\draw[msg] (8.7,-4.6) -- node[ml]{module scores} (11.6,-4.6);
+\draw[msg] (11.6,-5.3) -- ++(0.5,0) -- ++(0,-0.4) node[ml, right, xshift=2pt, yshift=6pt]{fuse, floor, verdict} -- ++(-0.5,0);
+\draw[msg] (11.6,-6.3) -- ++(0.5,0) -- ++(0,-0.4) node[ml, right, xshift=2pt, yshift=6pt]{threat check, audit log} -- ++(-0.5,0);
+\draw[msg] (11.6,-7.2) -- node[ml]{verdict + recommended action} (5.8,-7.2);
+\draw[msg] (11.6,-7.9) -- node[ml]{verdict, evidence, audit entry} (14.5,-7.9);
+\draw[msg] (5.8,-8.6) -- node[ml]{notification + vibration} (0,-8.6);
+\draw[msg] (5.8,-9.3) -- node[ml]{verdict} (2.9,-9.3);
+\draw[msg] (2.9,-10.0) -- node[ml]{LED pattern} (0,-10.0);
+\end{tikzpicture}}\\[4pt]
+{\setstretch{1}\fontsize{9}{11}\selectfont Solid: built \& verified (gateway, server and app path tested end to end on a PC and on the glasses, 4 December)}\\[4pt]
+\Fcap{4.3: Sequence Diagram: Video-Call Scenario}{fig4.3}
+\end{minipage}\end{center}
+
+Figure 4.4 is the sequence diagram for the in-person scenario: when the wearer selects In person, the glasses capture the visitor's face, light the LED for 3 s as a cue to hold up the ID card, and capture the card in the same cycle (built; not yet run on the glasses); the server checks the ID for tampering and matches the face to its photograph in parallel; and the verdict carries an in-person action, such as keeping the visitor at the desk.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=\textwidth]{fig_sequence_in_person.png}\\[2pt]
+\Fcap{4.4: Sequence Diagram: In-Person Scenario}{fig4.4}
+\end{minipage}\end{center}
+
+Figure 4.5 is the state chart of one verification session. The quality gate stops a blurry frame from being uploaded; if the server cannot be reached, the glasses fall back to the on-device voice verdict; if a check required by the scenario is missing, fusion returns Insufficient evidence.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  st/.style={draw, rounded corners=6pt, align=center, font=\fontsize{9}{10.5}\selectfont, minimum width=92pt, minimum height=32pt, fill=white},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, gray!70!black},
+  lab/.style={font=\fontsize{7.5}{9}\selectfont, align=center, fill=white, inner sep=1pt}]
+\node[circle, fill=black, minimum size=8pt, inner sep=0] (start) at (-1.6,0) {};
+\node[st] (idle) at (0.8,0) {Idle};
+\node[st] (scen) at (4.6,0) {Scenario selected};
+\node[st] (cap) at (8.4,0) {Capturing};
+\node[st] (gate) at (12.2,0) {Quality gate +\\on-device features};
+\node[st] (up) at (12.2,-2.6) {Uploading via\\gateway};
+\node[st] (off) at (12.2,-5.2) {Offline voice\\verdict};
+\node[st] (ana) at (8.4,-2.6) {Module analysis};
+\node[st] (fus) at (4.6,-2.6) {Fusion};
+\node[st] (ins) at (4.6,-5.2) {Insufficient\\evidence};
+\node[st] (del) at (0.8,-2.6) {Verdict delivered};
+\node[st] (log) at (0.8,-5.2) {Session logged};
+\draw[arr] (start)--(idle);
+\draw[arr] (idle)--node[lab, above]{wearer picks}(scen);
+\draw[arr] (scen)--node[lab, above]{start}(cap);
+\draw[arr] (cap)--node[lab, above]{clip + frame}(gate);
+\draw[arr] (gate.north) -- ++(0,0.7) -| node[lab, pos=0.25, above]{blurry frame: recapture} (cap.north);
+\draw[arr] (gate)--node[lab, right]{pass}(up);
+\draw[arr] (up)--node[lab, right]{server\\unreachable}(off);
+\draw[arr] (up)--node[lab, above]{sent}(ana);
+\draw[arr] (ana)--(fus);
+\draw[arr] (fus)--node[lab, right]{required check\\missing}(ins);
+\draw[arr] (fus)--node[lab, above]{verdict}(del);
+\draw[arr] (ins.west) -- (del.south east);
+\draw[arr] (off.west) -- ++(-1.5,0) |- (del.south east);
+\draw[arr] (del)--(log);
+\draw[arr] (log.west) -- ++(-0.9,0) |- (idle.west);
+\end{tikzpicture}}\\[4pt]
+\Fcap{4.5: State Chart Diagram: Verification Session}{fig4.5}
+\end{minipage}\end{center}
+
+Figure 4.6 is the activity diagram of the fusion step (/risk-score), Figure 4.7 shows how data flows between the tiers and what is never stored, and Figure 4.8 shows the software components of each tier and the interfaces between them.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=0.82\textwidth]{fig_fusion_activity.png}\\[2pt]
+\Fcap{4.6: Activity Diagram: Scenario-Aware Fusion}{fig4.6}
+\end{minipage}\end{center}
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=\textwidth]{fig_dataflow.png}\\[2pt]
+\Fcap{4.7: Data-Flow Diagram (Status as of 4 December)}{fig4.7}
+\end{minipage}\end{center}
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=\textwidth]{fig_components.png}\\[2pt]
+\Fcap{4.8: Component Diagram}{fig4.8}
+\end{minipage}\end{center}
+
+\Sec{4.3 User Interface Diagrams}{s4.3}
+The wearer interacts through the phone app (scenario selection, notification and vibration) and the LED on the glasses; the security team uses the dashboard. The wearer app is shown in Figure 4.10. Figure 4.9 shows the security dashboard on 3 December. The checks page runs voice, face and ID checks from a laptop's webcam and microphone and fuses them by scenario; the security view shows the verdicts logged by the server over time, high-risk alerts, threat-intelligence matches, the audit-chain check (here 240 records recomputed, all matching) and the recent verdicts with their per-check scores. Only scores, verdicts and indicator IDs are logged, never audio, images or the caller's number.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=0.49\textwidth]{fig_dash_checks.png}\hfill
+\includegraphics[width=0.49\textwidth]{fig_dash_security.png}\\[4pt]
+\includegraphics[width=0.9\textwidth]{fig_dash_recent.png}\\[2pt]
+\Fcap{4.9: Security Dashboard (3 December). Top: Checks Page; Security Overview with Verdicts over Time and Audit-Chain Check. Bottom: Recent Verdicts with Per-Check Scores}{fig4.9}
+\end{minipage}\end{center}
+
+Figure 4.10 shows the wearer app running on an Android phone: scenario selection, three of the four verdicts with their recommended actions, the per-check details, and the verdict history (which also shows Insufficient evidence).
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[height=6cm,keepaspectratio]{fig_app_scenario.png}\hfill
+\includegraphics[height=6cm,keepaspectratio]{fig_app_trusted.png}\hfill
+\includegraphics[height=6cm,keepaspectratio]{fig_app_secondary.png}\hfill
+\includegraphics[height=6cm,keepaspectratio]{fig_app_verdict.png}\\[6pt]
+\includegraphics[height=6.5cm,keepaspectratio]{fig_app_details.png}\hspace{1.5em}
+\includegraphics[height=6.5cm,keepaspectratio]{fig_app_history.png}\\[2pt]
+\Fcap{4.10: Wearer App on an Android Phone (3 December, Simulated Glasses Traffic). Top: Scenario Selection; Trusted, Needs Secondary Verification and High-Risk Verdicts with Recommended Actions. Bottom: Per-Check Details; History}{fig4.10}
+\end{minipage}\end{center}
+%==============================================================
+%                       CHAPTER 5
+%==============================================================
+\Chapter{IMPLEMENTATION AND EXPERIMENTAL RESULTS}{ch5}
+\Sec{5.1 Experimental Setup}{s5.1}
+\textbf{Device.} A XIAO ESP32-S3 Sense (ESP32-S3R8, 240 MHz dual core, 8 MB PSRAM, 8 MB flash) with the onboard PDM microphone (GPIO 41 data, GPIO 42 clock), an OV3660 camera, the BOOT button on GPIO 0 and an LED on GPIO 21, powered by a LiPo battery. Firmware is written in C++ on the Arduino framework over ESP-IDF 5.x and built with PlatformIO and pioarduino. The device captures 5 s of audio at 16 kHz (5 $\times$ 16,000 = 80,000 samples) and 640$\times$480 JPEG frames of at most about 60 KB, and connects over a 2.4 GHz phone hotspot.
+
+\textbf{Server and training.} The analysis service (Python, FastAPI, Uvicorn, SQLite) runs on a team laptop. Models are trained with PyTorch (CUDA, mixed precision) on laptops with RTX 3050 and RTX 4050 GPUs (6 GB); the reproducibility run used the RTX 4050. The deployed face model runs on the server's CPU as TorchScript (about 0.45 s per image). All metrics are computed by one metrics module.
+
+\clearpage
+\Sec{5.2 Experimental Analysis}{s5.2}
+\vspace{-10pt}
+\Sub{5.2.1 Data}{s5.2.1}
+\vspace{-10pt}
+Table 5.1 lists the datasets and how each is used.
+\vspace{-8pt}
+
+\Tcap{5.1: Datasets}{tab5.1}
+\vspace{6pt}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{95pt}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{70pt}|}
+\hline
+\B{Dataset} & \B{Contents} & \B{Use}\\ \hline
+ASVspoof 2019 LA [15] & Train 25,380; dev 24,844; eval 71,237 (7,355 genuine + 63,882 attack); eval attacks A07--A19 unseen in training & Voice T1\\ \hline
+In-the-Wild [9] & 31,779 clips (19,963 genuine + 11,816 deepfake) of 58 public figures & Voice T2, test only\\ \hline
+Own glasses recordings & 12 genuine clips (20 November); 20 genuine and 20 AI-voice video-call clips through the same laptop loudspeaker (3 December) & Voice T3\\ \hline
+LFW [22] & 6,000 pairs, 7,701 images, 10 folds & Face-to-ID T1\\ \hline
+FaceForensics++ c23 [27] & 1,000 original videos, each manipulated by Deepfakes, Face2Face, FaceSwap, FaceShifter and NeuralTextures; official split (720 / 140 / 140 originals); test set 140 genuine and 700 manipulated videos, 4 frames each & Face T1\\ \hline
+Own face set & 20 genuine video calls, 20 commercial AI-avatar calls and 15 real FaceForensics++ videos on a laptop screen, through the glasses camera (3 December); live-person and photograph sets not recorded & Face T3\\ \hline
+SIDTD [30] (templates) & 1,000 genuine and 1,222 forged ID and travel-document images (crop-and-replace, inpainting); split by source image; Greek passport and Slovak ID held out entirely & Document T1 (known types), T2 (unseen types)\\ \hline
+Mock Indian-style SPECIMEN IDs & Fictional cards of two consenting team members: 18 genuine and 36 tampered (portrait swapped, ID number edited), digital files (3 December) & Document and face-to-ID, own media\\ \hline
+Original media & 2 real videos of two team members (phone, laptop camera) and 2 screen-captured commercial AI-avatar videos, cut into 5-s segments: 127 real / 90 AI with speech, 171 / 108 frames; no glasses in the chain & Voice, face and fusion, test only\\ \hline
+\end{tabularx}
+
+\textbf{Voice features.} Three features are computed per clip: (f1) the high-frequency energy ratio after a Butterworth high-pass filter with cutoff min(7 kHz, Nyquist $-$ 100 Hz); (f2) the standard deviation of the spectral centroid over 512-sample frames; and (f3) the normalised variance of frame energy. Features are log-scaled and standardised with training statistics.
+
+\textbf{Channel-aware training.} AASIST-L is trained with RawBoost [17] applied with probability 0.5 and a channel simulation applied with probability 0.8 that models codec $\rightarrow$ loudspeaker $\rightarrow$ room impulse response $\rightarrow$ microphone $\rightarrow$ gain.
+
+\textbf{Face model.} The deployed face module detects the largest face with MTCNN [25] (confidence $\geq$ 0.9), crops a square with a 1.3$\times$ margin, resizes it to 224$\times$224 and classifies it with an EfficientNet-B0 [31] fine-tuned from ImageNet on FaceForensics++ crops, with augmentation that imitates a wearable camera. The hand-set heuristic -- a Haar-cascade gate [24], Laplacian variance, an FFT ratio and chroma variance -- and the same features with learned weights are evaluated for comparison.
+
+\textbf{Document model.} The document module computes ELA at JPEG quality 90 [1] and classifies the logarithms of the error image's mean and standard deviation with a class-balanced logistic regression; each standardised feature is capped at $\pm$5 standard deviations so that unusual photographs cannot be extrapolated to a confident verdict. The hand-set ELA rule and an EfficientNet-B0 fine-tuned on 320$\times$512 document images are evaluated for comparison. On the device, an image-quality check (Laplacian sharpness and brightness on a quarter-scale decode) flags blurry or badly exposed frames.
+
+\textbf{Data hygiene.} No model is trained or tuned on test data; thresholds are frozen on development data; and only consenting team members are recorded.
+
+\Sub{5.2.2 Performance Parameters}{s5.2.2}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{EER} with 95\% bootstrap confidence intervals resampled by speaker, source video or source document, and \textbf{AUC}.
+\item \textbf{APCER/BPCER} at thresholds frozen on development data (ISO/IEC 30107-3 [3]).
+\item \textbf{FMR/FNMR} for face-to-ID (ISO/IEC 19795-1).
+\item \textbf{Genuine own-device clips rejected} (T3).
+\item \textbf{Latency} against the targets of Section 2.3.4.1, and \textbf{upload reliability} (Section 5.4.6).
+\end{itemize}
+
+\clearpage
+\Sec{5.3 Working of the Project}{s5.3}
+\Sub{5.3.1 Procedural Workflow}{s5.3.1}
+A verification session follows the eight stages of Figure 3.1 and the states of Figure 4.5.
+
+\emph{Capture.} The wearer selects the scenario in the phone app. The glasses record a 5 s, 16 kHz audio clip and capture a 640$\times$480 JPEG frame (\sB).
+
+\emph{On-device processing.} The glasses compute the three voice features, run the learned-weight voice classifier, and check the image quality (built, verified against the server on a PC, and run on the board, \sB). If the gateway is unreachable, the on-device voice verdict is shown on the LED.
+
+\emph{Relay.} The gateway on the phone receives the data with the device token, keeps it in memory only, and forwards it to the server with the API key, running the required checks in parallel within a 17 s budget (\sB on a PC and on an Android phone). If the server cannot be reached, the gateway returns the glasses' own voice verdict, marked as offline.
+
+\emph{Analysis.} The server runs the modules required by the selected scenario: /voice-features (or /voice-check for raw audio), /face-check, /document-check and /face-to-id-sync (\sB). Uploads are deleted after each request.
+
+\emph{Fusion.} /risk-score computes the weighted risk over the evaluated modules, applies the escalation floor, checks that all required checks were evaluated, applies any threat-intelligence escalation, and returns one of the four verdicts with a recommended action (Algorithm 1, Figure 4.6, \sB).
+
+\emph{Delivery.} The verdict is shown as an LED pattern on the glasses and as a notification with vibration in the wearer app (\sB), and the security dashboard receives the verdict, evidence and threat-intelligence matches (\sB).
+
+\emph{Logging.} Each session is appended to the hash-chained audit log, which /sessions/verify can check (Algorithm 3, \sB).
+
+On 20 November, the capture--analysis--fusion--LED path ran end to end on the glasses (TC05). On 27 November, the gateway--server--wearer-app path ran end to end with simulated glasses traffic (Section 5.4.6).
+
+\Sub{5.3.2 Algorithmic Approaches Used}{s5.3.2}
+\textbf{Fusion (Algorithm 1).} Fusion is scenario-aware: the selected scenario defines the required checks, and a missing required check yields Insufficient evidence unless a check that did run has already failed or a threat indicator matched. Each module's output is aligned so that its threshold frozen on development data falls at 0.65; Platt scaling [4] fitted on development data is the planned refinement; the own-device results (Section 5.5) show that this calibration must be done per deployment. Risk is computed only over evaluated modules, with weights 35/35/15/15 for voice, face, face-to-ID and document. An escalation floor prevents a failed check from being averaged away, a Trusted verdict within 0.03 of the risk boundary is sent to secondary verification, and a threat-intelligence match can raise the verdict further.
+
+\begin{algorithm}[H]
+\caption{Scenario-Aware Four-Verdict Fusion (/risk-score)}
+\begin{algorithmic}[1]
+\Require scenario $c$; raw scores of evaluated modules $E$; weights $w$ (voice 0.35, face 0.35, face-to-ID 0.15, document 0.15, or learned)
+\Ensure verdict $V$ and risk $r$
+\State $\mathit{req}(\text{video}) = \{\text{voice},\text{face}\}$; $\mathit{req}(\text{voice}) = \{\text{voice}\}$; $\mathit{req}(\text{in-person}) = \{\text{document},\text{face-to-ID}\}$
+\ForAll{$m \in E$}
+  \State $s_m \gets \mathrm{align}_m(\text{raw}_m)$ \Comment{frozen dev threshold $\mapsto$ 0.65}
+\EndFor
+\State $r \gets 1 - \sum_{m\in E} w_m s_m \,/\, \sum_{m\in E} w_m$
+\If{$\exists m: s_m < 0.35$ \textbf{or} $|\{m : s_m < 0.65\}| \geq 2$} \State $F \gets$ High-risk
+\ElsIf{$\exists m: s_m < 0.65$} \State $F \gets$ Secondary
+\Else \State $F \gets$ Trusted
+\EndIf
+\State $V \gets \max(\mathrm{class}(r), F)$ \Comment{class: $r<0.25$ Trusted, $r<0.65$ Secondary, else High-risk}
+\If{$\mathit{req}(c) \not\subseteq E$ \textbf{and} $V \neq$ High-risk \textbf{and} no threat match}
+  \State \Return Insufficient evidence
+\EndIf
+\If{$V =$ Trusted \textbf{and} $|r - 0.25| \leq 0.03$} \State $V \gets$ Secondary \Comment{borderline}
+\EndIf
+\If{threat-intelligence match}
+  \State raise $V$ to at least Secondary or High-risk by severity (high 1.0, medium 0.6, low 0.3)
+\EndIf
+\State \Return $(V, r)$ with recommended action
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Threat-intelligence matching (Algorithm 2).} Phone numbers are normalised to the +91 format and URLs are reduced to their domain; an indicator matches if it is equal to, or a subdomain of, a stored indicator. For example, bad.example matches login.bad.example but not notbad.example.
+
+\begin{algorithm}[H]
+\caption{Threat-Intelligence Match (/threat-check)}
+\begin{algorithmic}[1]
+\Require indicator $x$ (phone number or URL); stored indicator set $T$ with severities
+\State \textbf{if} $x$ is a phone number \textbf{then} $x \gets$ normalise to +91\ldots \textbf{else} $x \gets$ domain of $x$
+\ForAll{$t \in T$}
+  \If{$x = t$ \textbf{or} $x$ ends with ``.$t$''}
+    \State \Return match with severity of $t$
+  \EndIf
+\EndFor
+\State \Return no match
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Audit log (Algorithm 3).} Each entry's hash covers the previous hash and the canonical JSON of the record, so editing or deleting any entry breaks the chain from that point; verify() reports the first mismatch.
+
+\begin{algorithm}[H]
+\caption{Hash-Chained Audit Log (/sessions, /sessions/verify)}
+\begin{algorithmic}[1]
+\Procedure{Append}{record}
+  \State $\mathit{entry\_hash} \gets \text{SHA-256}(\mathit{prev\_hash} \,\|\, \text{canonical\_json}(\mathit{record}))$
+  \State store $(\mathit{record}, \mathit{entry\_hash})$; $\mathit{prev\_hash} \gets \mathit{entry\_hash}$
+\EndProcedure
+\Procedure{Verify}{}
+  \State $h \gets$ initial value
+  \ForAll{entries $e_i$ in order}
+    \If{$\text{SHA-256}(h \,\|\, \text{canonical\_json}(e_i.\mathit{record})) \neq e_i.\mathit{entry\_hash}$}
+      \State \Return first mismatch at $i$
+    \EndIf
+    \State $h \gets e_i.\mathit{entry\_hash}$
+  \EndFor
+  \State \Return chain intact
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Voice classifier (Algorithm 4).} The deployed voice model is a class-balanced logistic regression (L2 regularisation $10^{-3}$, fitted by iteratively reweighted least squares) on the three features, trained on ASVspoof 2019 LA, with learned weights $w = [-0.082, +0.662, -0.579, -0.029]$ (bias, then f1, f2, f3). The learned sign of the spectral-centroid feature (f2) is opposite to the hand-set rule. A speech gate returns no score for silence or steady tones, which a linear model would otherwise extrapolate to a confident ``genuine''. The same computation runs on the ESP32-S3: on 13 glasses clips, the C++ implementation's features match the server's to within $2\times10^{-6}$ (relative) and its scores to within $5\times10^{-5}$.
+
+\begin{algorithm}[H]
+\caption{Learned-Weight Voice Liveness Classifier}
+\begin{algorithmic}[1]
+\Require 5 s clip $x$ at 16 kHz; training mean $\mu$ and standard deviation $\sigma$; weights $w$
+\State $f_1 \gets$ high-frequency energy ratio (Butterworth high-pass, cutoff $\min(7\text{ kHz}, \text{Nyquist} - 100\text{ Hz})$)
+\State $f_2 \gets$ std of spectral centroid over 512-sample frames
+\State $f_3 \gets$ normalised frame-energy variance
+\If{RMS $< 0.02$ \textbf{or} $z_{f_2} < -8$} \State \Return no score \Comment{no speech}
+\EndIf
+\State $z \gets (\log f - \mu) / \sigma$ \Comment{log-scale, standardise}
+\State $s \gets \sigma_{\text{logistic}}(w \cdot [1, z] - \theta + \mathrm{logit}(0.65))$ \Comment{frozen dev threshold $\theta \mapsto 0.65$}
+\State \Return $s$
+\end{algorithmic}
+\end{algorithm}
+
+\Sub{5.3.3 Project Deployment}{s5.3.3}
+Figure 5.1 shows the deployment: the firmware runs on the glasses; the gateway runs as a Python program in Termux on the Android phone and serves the wearer app; and the FastAPI analysis service, SQLite audit log and React dashboard run on a team laptop. Links are 2.4 GHz Wi-Fi with a device token (glasses--gateway) and HTTP with an API key (gateway--server; HTTPS supported, certificate for the demonstration pending).
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  nd/.style={draw, thick, minimum width=118pt, minimum height=104pt, anchor=north},
+  comp/.style={draw, rounded corners=2pt, align=center, text width=100pt, font=\fontsize{8.5}{10}\selectfont, inner sep=3pt},
+  built/.style={comp, fill=green!12, draw=green!45!black},
+  part/.style={comp, fill=orange!12, draw=orange!60!black},
+  arr/.style={{Stealth[length=2.3mm]}-{Stealth[length=2.3mm]}, thick, gray!70!black},
+  lab/.style={font=\fontsize{7.5}{9}\selectfont, align=center, fill=white, inner sep=1pt}]
+\node[nd, fill=orange!4] (e) at (0,0) {}; \node[font=\bfseries\fontsize{9}{10.5}\selectfont, below=2pt of e.north] (et) {\guillemotleft device\guillemotright\ Glasses};
+\node[built, below=3pt of et] (e1) {ESP32-S3 firmware (PlatformIO, ESP-IDF 5.x)};
+\node[built, below=3pt of e1] (e2) {Edge features + TinyML voice};
+\node[built, below=3pt of e2] (e3) {Enclosure + LiPo};
+\node[nd, fill=orange!4] (g) at (5.6,0) {}; \node[font=\bfseries\fontsize{9}{10.5}\selectfont, below=2pt of g.north] (gt) {\guillemotleft device\guillemotright\ Android phone};
+\node[built, below=3pt of gt] (g1) {Python gateway (Termux)};
+\node[built, below=3pt of g1] (g2) {Wearer app (web app)};
+\node[nd, fill=green!4, minimum height=124pt] (s) at (11.2,0) {}; \node[font=\bfseries\fontsize{9}{10.5}\selectfont, below=2pt of s.north] (st) {\guillemotleft server\guillemotright\ Team laptop};
+\node[built, below=3pt of st] (s1) {FastAPI / Uvicorn: four modules};
+\node[built, below=3pt of s1] (s2) {Fusion, threat intel, audit log (SQLite)};
+\node[built, below=3pt of s2] (s3) {React dashboard (base)};
+\draw[arr] (e.east |- e1) -- node[lab, above=2pt]{Wi-Fi 2.4 GHz\\device token} (g.west |- e1);
+\draw[arr] (g.east |- e1) -- node[lab, above=2pt]{HTTP(S)\\API key} (s.west |- e1);
+\end{tikzpicture}}\\[4pt]
+{\setstretch{1}\fontsize{9}{11}\selectfont Green: built \& verified (glasses, phone gateway and server run together on 4 December)}\\[4pt]
+\Fcap{5.1: Deployment Diagram}{fig5.1}
+\end{minipage}\end{center}
+
+\Sub{5.3.4 System Screenshots}{s5.3.4}
+Figure 5.2 shows the firmware serial log of TC05 on 20 November: boot, Wi-Fi connection (including a wrong-password attempt caught by the disconnect-reason logging), camera start-up, and capture--upload--score--verdict cycles with voice and image. It shows that the pipeline ran end to end on the glasses; it does not show classifier accuracy, because the hand-set heuristics in use at the time were later replaced. Figure 5.3(a) shows the board before assembly; the finished glasses -- 3D-printed frames with a latch-on pod holding the board, battery, charger, heatsink and switch -- are shown in Figure 5.3(b) and (c), the latter worn by a team member. The dashboard is shown in Figure 4.9.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=\textwidth]{fig_serial_cycle.png}\\[2pt]
+\Fcap{5.2: Firmware Serial Log of TC05 (Pipeline Verified End to End; Classifier Accuracy Not Claimed)}{fig5.2}
+\end{minipage}\end{center}
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=0.28\textwidth]{fig_physical_prototype.png}\hfill
+\includegraphics[width=0.40\textwidth]{fig_glasses_assembled.jpg}\hfill
+\includegraphics[width=0.24\textwidth]{fig_glasses_worn.jpg}\\[2pt]
+\Fcap{5.3: Physical Prototype: (a) XIAO ESP32-S3 Sense Board, (b) Assembled Glasses, (c) Worn}{fig5.3}
+\end{minipage}\end{center}
+
+\clearpage
+\Sec{5.4 Testing Process}{s5.4}
+\Sub{5.4.1 Test Plan}{s5.4.1}
+Testing has three strands: (1) module evaluation on tiers T1, T2 and T3 with one protocol (Section 3.1); (2) functional and scenario tests of the endpoints, device and fusion; and (3) security tests of the threat-intelligence matching, audit log, API key and device token. The test cases are listed in Table 5.2.
+
+\Sub{5.4.2 Features to be Tested}{s5.4.2}
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item All endpoints respond; uploads are deleted after each request.
+\item Voice-only fusion uses the voice score alone; the escalation floor; Insufficient evidence for missing required checks.
+\item Device capture of voice and image, fused verdict on the LED, and OV3660 image orientation.
+\item Agreement of device and server features; offline verdict; blurry frames not uploaded.
+\item Threat-indicator normalisation and matching; audit-log tamper detection; API-key and device-token enforcement.
+\item Scenario tests, notification delivery and latency.
+\end{itemize}
+
+\Sub{5.4.3 Test Strategy}{s5.4.3}
+Each module is an independent endpoint, so it is tested alone before it is tested through fusion. Hardware subsystems are brought up one at a time with diagnostic logging, including disconnect-reason logging for Wi-Fi, and a fault in one subsystem is isolated so that it does not block others. Module accuracy is measured only on held-out data with thresholds frozen on development data.
+
+\Sub{5.4.4 Test Techniques}{s5.4.4}
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item Black-box endpoint and scenario tests with expected verdicts.
+\item Fault-injection tests: server down, blurry frame, missing required check, tampered audit entry, missing API key, wrong device token.
+\item Statistical evaluation with bootstrap confidence intervals for module accuracy.
+\item Diagnostic logging on the device (serial output and disconnect reasons).
+\end{itemize}
+
+\Sub{5.4.5 Test Cases}{s5.4.5}
+\Tcap{5.2: Test Cases and Status}{tab5.2}
+\setlength{\tabcolsep}{4pt}
+\noindent\begin{longtable}{|>{\raggedright\arraybackslash}p{52pt}|>{\raggedright\arraybackslash}p{200pt}|>{\raggedright\arraybackslash}p{130pt}|}
+\hline
+\B{TC} & \B{Test case} & \B{Status}\\ \hline
+\endhead
+TC01 & All endpoints respond & Pass\\ \hline
+TC02 & Uploads are deleted after each request & Pass\\ \hline
+TC03 & Voice-only interaction is fused on the voice score alone & Pass\\ \hline
+TC04 & One module below 0.35 gives High-risk regardless of the average & Pass\\ \hline
+TC05 & Glasses capture voice and image and receive a fused verdict on the LED & Pass (20 Nov)\\ \hline
+TC06 & OV3660 image orientation correct & Pass\\ \hline
+TC07 & Device features match server features & Pass on a PC (13 glasses clips); board: classifier matches (7 clips)\\ \hline
+TC08 & Server down gives the offline voice verdict & Pass (gateway 27 Nov; board 4 Dec, 13.8 s)\\ \hline
+TC09 & Blurry frame is flagged on the device & Pass (4 Dec)\\ \hline
+TC10 & Missing required check gives Insufficient evidence & Pass\\ \hline
+TC11 & Threat-indicator normalisation & Pass\\ \hline
+TC12 & notbad.example does not match bad.example & Pass\\ \hline
+TC13 & Audit-log tamper is detected & Pass (Figure 5.12)\\ \hline
+TC14 & Request without API key is rejected & Pass\\ \hline
+TC15 & Wrong device token is rejected & Pass\\ \hline
+TC16--TC20 & Scenario tests, including a genuine ID presented by the wrong person giving High-risk & Pass with simulated glasses traffic (27 Nov); video call through the glasses: Table 5.9; other scenarios on hardware not run\\ \hline
+TC21 & Notification delivery & Pass: 58 of 59 cycles (4 Dec)\\ \hline
+TC22 & Latency & PC: 1.0--7.4 s; glasses: 1.6--3.1 s after the clip\\ \hline
+TC23 & A failed check is reported even when another required check is missing & Pass\\ \hline
+TC24 & First in-person cycle after start-up answers within the gateway's 17 s budget & Pass (7.4 s)\\ \hline
+\end{longtable}
+\setlength{\tabcolsep}{6pt}
+
+\Sub{5.4.6 Test Results}{s5.4.6}
+TC01--TC06 pass: the endpoints respond, uploads are deleted, voice-only fusion uses the voice score alone, the floor raises a single failed module to High-risk, the glasses produced a fused verdict on the LED on 20 November, and the OV3660 orientation is correct.
+
+\textbf{Security and verdict tests (TC10--TC15).} The server's security and verdict test suite passes all 36 checks: threat-indicator normalisation and matching (including that notbad.example does not match bad.example), the verdict rules (escalation floor, Insufficient evidence, borderline downgrade, threat escalation), the speech gate, audit-chain tamper detection on a temporary database, and API-key enforcement. The gateway's 17 unit tests, which include rejecting a wrong device token, the cycle budget and the offline fallback, also pass. Figure 5.12 shows the audit log detecting an edited verdict.
+
+\textbf{Scenario tests (TC16--TC20).} On 27 November the gateway, server and wearer-app path was run end to end with simulated glasses traffic carrying real images: a genuine video call gave Trusted; a synthetic voice gave High-risk; silence gave Insufficient evidence; a caller number on the threat list gave High-risk despite a genuine voice; an ID document alone gave Insufficient evidence because face-to-ID was missing; and a face that did not match the ID gave High-risk. On 3 December the same path ran on an Android phone (OnePlus Nord 3, Termux) over its hotspot, with the analysis server on a laptop: simulated glasses cycles produced the expected verdicts in the wearer app (an AI voice with no photo gave High-risk; a borderline voice with no photo gave Insufficient evidence). With the server stopped, the gateway returned the glasses' own voice verdict, marked offline, in about 10 s (TC08). No upload remained on the server afterwards. One limitation showed on the phone: the wearer app is a web page, so a verdict pushed while Chrome was in the background was only shown after the app was brought back to the screen; a native app with system notifications is listed as future work. The five demo scenes were also run through the gateway with simulated traffic, a team member's photo and SPECIMEN cards, and all five gave the expected verdict: a genuine video call gave Trusted (voice 0.85, face 0.99); an AI-avatar call gave High-risk because the voice failed (0.18) although the face model rated the avatar genuine (0.997); a number on the threat list gave High-risk; a borderline voice call gave Needs secondary verification; and a visitor with another member's card gave High-risk with a face-to-ID score of 0.53, below the 0.65 line. The same visitor with a matching card (face-to-ID 0.98) was also rated High-risk, because the document check scored the clean digital card as forged (0.09), the failure measured in Section 5.5.
+
+\textbf{Faults found and fixed.} The same run exposed two faults that unit tests had missed: a missing required check had masked a failed face-to-ID match, reporting Insufficient evidence instead of High-risk (TC23), and the first face-to-ID request after start-up exceeded the gateway's 17 s budget because the models loaded on first use (TC24; models now load at start-up, 7.4 s). Both are fixed and covered by tests. The run on the glasses is reported below. Module accuracy results are reported in Section 5.5.
+
+\textbf{Hardware findings (30 November -- 3 December).} Two capture problems were found and fixed in the firmware during the own-device sessions. \emph{Microphone:} inside the pod, the PDM microphone's output was dominated by a DC offset and sub-100 Hz rumble, with speech at only 0.3--1\% of full scale, so genuine speech fell below the server's speech gate and was not scored. A port was opened in front of the microphone, and the firmware now applies a one-pole high-pass filter at about 76 Hz and a gain of 10--20 with saturation and clipping logs to every capture. On 3,000 ASVspoof and 3,000 In-the-Wild clips the same front end changed the deployed voice model's EER only from 33.00\% to 33.26\% and from 31.74\% to 33.13\%. \emph{Camera:} facing a lit laptop screen in a dim room, the OV3660's auto exposure metered the room and burned 33--58\% of the screen to white, so no face could be found and no later processing could recover it. A lower exposure bias, no night mode and a gain cap fixed this, and a highlight-priority, centre-weighted exposure loop was added to the firmware as a safeguard. At VGA resolution a face on a laptop screen at arm's length remains small and soft, which limits what any face model can see through the glasses.
+
+\clearpage
+\Sec{5.5 Results and Discussions}{s5.5}
+\textbf{Voice.} Table 5.3 and Figure 5.4 compare the six voice approaches on the benchmark (T1), on real-world audio (T2) and on genuine clips from the glasses (T3).
+
+\Tcap{5.3: Voice Results: EER (\%) with 95\% CI, AUC, and Genuine Glasses Clips Rejected}{tab5.3}
+\setlength{\tabcolsep}{3pt}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|c|c|c|c|c|}
+\hline
+\B{Approach} & \B{LA eval (T1)} & \B{AUC} & \B{In-the-Wild (T2)} & \B{AUC} & \B{Glasses (T3)}\\ \hline
+Hand-set heuristic & 46.81 [44.95, 48.61] & 0.524 & 50.50 [39.54, 54.64] & 0.552 & 12/12\\ \hline
+Learned weights (deployed) & 33.43 [31.03, 35.42] & 0.726 & 31.96 [27.57, 37.96] & 0.740 & 5/12\\ \hline
+AASIST-L pretrained & 0.99 [0.74, 1.31] & 0.999 & 44.45 [35.98, 53.75] & 0.590 & 8/12\\ \hline
+AASIST-L fine-tuned & 1.92 [1.50, 2.36] & 0.998 & 43.83 [37.95, 48.71] & 0.616 & 12/12\\ \hline
+AASIST-L from scratch & 3.10 [2.36, 3.82] & 0.996 & 40.13 [35.87, 44.16] & 0.643 & 9/12\\ \hline
+Fusion: learned + fine-tuned & 1.85 [1.40, 2.24] & 0.998 & 39.27 [34.20, 43.32] & 0.678 & n/a\\ \hline
+\end{tabularx}
+\setlength{\tabcolsep}{6pt}
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\textwidth, height=7.2cm,
+  ybar, bar width=10pt, ymin=0, ymax=60,
+  ylabel={EER (\%)}, ylabel style={font=\fontsize{10}{12}\selectfont},
+  symbolic x coords={Heuristic,Learned,Pretrained,Fine-tuned,Scratch,Fusion},
+  xtick=data, xticklabel style={font=\fontsize{9}{11}\selectfont},
+  yticklabel style={font=\fontsize{9}{11}\selectfont},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, font=\fontsize{9}{11}\selectfont, draw=none},
+  enlarge x limits=0.1]
+\addplot+[fill=blue!45, draw=blue!70!black, error bars/.cd, y dir=both, y explicit] coordinates {
+ (Heuristic,46.81) += (0,1.80) -= (0,1.86)
+ (Learned,33.43) += (0,1.99) -= (0,2.40)
+ (Pretrained,0.99) += (0,0.32) -= (0,0.25)
+ (Fine-tuned,1.92) += (0,0.44) -= (0,0.42)
+ (Scratch,3.10) += (0,0.72) -= (0,0.74)
+ (Fusion,1.85) += (0,0.39) -= (0,0.45)};
+\addplot+[fill=orange!60, draw=orange!70!black, error bars/.cd, y dir=both, y explicit] coordinates {
+ (Heuristic,50.50) += (0,4.14) -= (0,10.96)
+ (Learned,31.96) += (0,6.00) -= (0,4.39)
+ (Pretrained,44.45) += (0,9.30) -= (0,8.47)
+ (Fine-tuned,43.83) += (0,4.88) -= (0,5.88)
+ (Scratch,40.13) += (0,4.03) -= (0,4.26)
+ (Fusion,39.27) += (0,4.05) -= (0,5.07)};
+\legend{ASVspoof 2019 LA eval (T1), In-the-Wild (T2)}
+\end{axis}
+\end{tikzpicture}\\[2pt]
+\Fcap{5.4: Voice EER on Benchmark (T1) versus Real-World (T2) Audio (error bars: 95\% CI)}{fig5.4}
+\end{minipage}\end{center}
+
+The pretrained AASIST-L reproduces its published 0.99\% EER on ASVspoof 2019 LA [6] but reaches 44.45\% on In-the-Wild, which agrees with M\"uller \textit{et al.} [9]. On In-the-Wild, the learned-weight logistic regression has the lowest EER point estimate (31.96\%), although its 95\% CI overlaps those of the from-scratch and fine-tuned models (Figure 5.5). It also rejected the fewest genuine glasses clips (5 of 12) and is small enough for the microcontroller, so under the pre-set rule it is the deployed voice model. The mid-semester plan, following the mentor's guidance, was to replace the heuristic with fine-tuned pretrained models; on T2 and T3, however, fine-tuning did not outperform the learned weights or training from scratch, so the plan was changed.
+
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=0.75\textwidth]{fig_voice_det_itw.png}\\[2pt]
+\Fcap{5.5: Voice DET Curves on In-the-Wild (Real-World, Test Only)}{fig5.5}
+\end{minipage}\end{center}
+
+Table 5.4 gives error rates at thresholds frozen on development data. Per attack on LA eval (Figure 5.6), the pretrained model ranges from 0.00\% EER (A09) to 3.05\% (A18); the fine-tuned model is worst on A17 (5.45\%); and the heuristic ranges from 34.7\% to 63.3\%.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=\textwidth]{fig_voice_per_attack.png}\\[2pt]
+\Fcap{5.6: Voice EER per Attack on ASVspoof 2019 LA Eval (T1)}{fig5.6}
+\end{minipage}\end{center}
+
+
+\Tcap{5.4: Voice Error Rates at Frozen Thresholds}{tab5.4}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{90pt}|c|c|}
+\hline
+\B{Model} & \B{Test set} & \B{APCER (\%)} & \B{BPCER (\%)}\\ \hline
+AASIST-L pretrained & LA eval & 11.17 & 0.10\\ \hline
+AASIST-L fine-tuned & In-the-Wild & 3.96 & 80.40\\ \hline
+Learned weights & In-the-Wild & 28.86 & 35.42\\ \hline
+\end{tabularx}
+
+\textbf{Channel-aware training.} On the channel-simulated development set, EER fell from 17.39\% (pretrained) to 5.37\% (fine-tuned) and 2.94\% (from scratch). The reproducibility run on the RTX 4050 gave a development EER of 1.10\% clean and 3.37\% with the channel, against 1.10\% and 2.94\% in the original run; its In-the-Wild EER is 45.30\% [40.13, 49.32] against 40.13\% for the original run: the development result reproduced, but on unseen real-world data two identical runs differ by about five points, as much as several differences between approaches in the ladder. Figure 5.7(a) shows the development EER per epoch for these runs, and Figure 5.7(b) the validation EER of the face and document CNNs.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=\textwidth]{fig_training_curves.png}\\[2pt]
+\Fcap{5.7: Development / Validation EER per Training Epoch}{fig5.7}
+\end{minipage}\end{center}
+
+
+\textbf{Face liveness / deepfake.} Table 5.5 and Figure 5.8 compare the three face approaches on the FaceForensics++ c23 test split (140 genuine and 700 manipulated videos). The hand-set heuristic is at chance (49.07\% EER), and learning its weights helps little (44.43\%), whereas the fine-tuned EfficientNet-B0 reaches 12.86\% (AUC 0.949), between 9.3\% and 10.7\% for four of the five manipulation methods and 20.0\% for NeuralTextures. Scored frame by frame, as one live check sees it, the EER is 15.11\%. The CNN is deployed; because the test split shares its training distribution, it was then tested on own-device and own-media calls (below), where it does not transfer to current AI avatars.
+
+\Tcap{5.5: Face Results on FaceForensics++ c23 Test (Video Level)}{tab5.5}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|c|c|c|}
+\hline
+\B{Approach} & \B{EER (\%) [95\% CI]} & \B{AUC} & \B{APCER / BPCER (\%)}\\ \hline
+Hand-set heuristic & 49.07 [46.93, 52.07] & 0.514 & 58.29 / 43.57\\ \hline
+Same features, learned weights & 44.43 [42.14, 47.21] & 0.556 & 42.57 / 49.29\\ \hline
+EfficientNet-B0 fine-tuned (deployed) & 12.86 [9.29, 15.79] & 0.949 & 11.57 / 14.29\\ \hline
+\quad same, scored per frame & 15.11 [13.08, 17.72] & 0.924 & --\\ \hline
+\end{tabularx}
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=\textwidth]{fig_face_results.png}\\[2pt]
+\Fcap{5.8: Face EER on FaceForensics++, Overall and per Manipulation Method}{fig5.8}
+\end{minipage}\end{center}
+
+\textbf{Document tamper.} Table 5.6 and Figure 5.9 compare the document approaches on SIDTD. The hand-set ELA rule gives every SIDTD image the same score (50\% EER). The fine-tuned EfficientNet-B0 is best on the document types it was trained on (13.95\%) but falls to 47.72\% on the two held-out types, whereas learned weights on two ELA features reach 18.09\% (AUC 0.903) on those unseen types. The learned-weight model is therefore deployed. Two caveats are reported: its threshold frozen on validation data transfers poorly to the unseen types (APCER 67.8\%), and the unseen types were forged with the same tools as the training data, so the result measures new document designs rather than new forgery methods. On the mock IDs below, neither ELA model transfers to clean digital cards.
+
+\Tcap{5.6: Document Results on SIDTD (EER \% [95\% CI] and AUC)}{tab5.6}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|c|c|c|c|}
+\hline
+\B{Approach} & \B{Known types} & \B{AUC} & \B{Unseen types} & \B{AUC}\\ \hline
+Hand-set ELA rule & 50.00 (constant) & 0.500 & 50.00 & 0.500\\ \hline
+ELA features, learned weights (deployed) & 32.41 [23.49, 40.33] & 0.803 & 18.09 [13.15, 23.07] & 0.903\\ \hline
+EfficientNet-B0 fine-tuned & 13.95 [8.92, 20.10] & 0.940 & 47.72 [43.23, 50.60] & 0.578\\ \hline
+\end{tabularx}
+
+{\setstretch{1}\fontsize{9}{11}\selectfont Known types: test split, 80 genuine / 99 forged. Unseen types (Greek passport, Slovak ID): 200 genuine / 242 forged.}
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=0.78\textwidth]{fig_document_results.png}\\[2pt]
+\Fcap{5.9: Document EER on SIDTD: Known versus Unseen Document Types}{fig5.9}
+\end{minipage}\end{center}
+
+\textbf{Face-to-ID.} Table 5.7 and Figure 5.10 give face-to-ID matching (FaceNet via DeepFace) on the 6,000 LFW pairs. With the OpenCV detector, EER was 16.00\% [15.02, 17.07] (AUC 0.902) against 99.63\% accuracy published for FaceNet [2], and at the fusion's flag line 64.50\% of genuine pairs were flagged. The cause was the pipeline -- a basic face detector with a whole-image fallback -- rather than the model: with the MTCNN detector, EER falls to 8.20\% [7.43, 9.00] (AUC 0.957). The deployed threshold (cosine similarity 0.312), chosen on nine folds for at most 1\% false matches and tested on the tenth, gives 1.03\% FMR and 14.53\% FNMR, and is mapped onto the fusion's 0.65 line. A failed match now returns ``not evaluated'' instead of a fixed low score. The mock-ID result is reported below.
+
+\Tcap{5.7: Face-to-ID on LFW (6,000 Pairs): FMR / FNMR (\%)}{tab5.7}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|c|c|}
+\hline
+\B{Operating point} & \B{OpenCV detector} & \B{MTCNN detector (deployed)}\\ \hline
+DeepFace's own threshold & 0.40 / 40.60 & 0.03 / 32.00\\ \hline
+Similarity 0.65 (the earlier flag line) & 0.13 / 64.50 & 0.00 / 59.63\\ \hline
+1\% FMR (threshold from 9 folds, tested on the 10th) & 1.00 / 27.17 & 1.03 / 14.53\\ \hline
+EER & 16.00 & 8.20\\ \hline
+\end{tabularx}
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=0.8\textwidth]{fig_face_id_lfw.png}\\[2pt]
+\Fcap{5.10: Face-to-ID on LFW: FMR and FNMR versus Threshold for Both Detectors}{fig5.10}
+\end{minipage}\end{center}
+
+\textbf{Own-device and own-media tests.} Three test-only sets were recorded on 3 December with consenting team members. (i) \emph{Glasses:} 20 genuine video calls (two members on a laptop video call) and 20 calls in which commercial AI avatars with AI voices were played on the same laptop, so voice and photo pass through the same loudspeaker, screen, microphone and camera; plus 15 real FaceForensics++ videos on the same screen. (ii) \emph{Original media:} two real videos of team members and two screen-captured commercial AI-avatar videos, cut into 5-s segments and scored without the glasses, which separates the models from the hardware. (iii) \emph{Mock IDs:} 18 genuine and 36 tampered digital SPECIMEN cards for the document check, and live video frames matched against the cards for face-to-ID. Thresholds are those frozen on the development sets above; nothing was trained or tuned on these sets. Table 5.8 gives the module results and Table 5.9 the fused verdicts.
+
+\Tcap{5.8: Own-Device and Own-Media Results (EER \%, AUC, and Error Rates at the Frozen Threshold)}{tab5.8}
+\setlength{\tabcolsep}{3pt}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{92pt}|c|c|c|}
+\hline
+\B{Module and approach} & \B{Test set (genuine / attack)} & \B{EER [95\% CI]} & \B{AUC} & \B{APCER / BPCER}\\ \hline
+Voice, learned weights (deployed) & Glasses calls (20 / 20) & 20.00 [7.50, 35.00] & 0.880 & 100.00 / 0.00\\ \hline
+Voice, AASIST-L from scratch & Glasses calls (20 / 20) & 20.00 [10.00, 35.00] & 0.868 & 0.00 / 75.00\\ \hline
+Voice, AASIST-L fine-tuned & Glasses calls (20 / 20) & 20.00 [7.50, 40.00] & 0.818 & 0.00 / 100.00\\ \hline
+Voice, AASIST-L pretrained & Glasses calls (20 / 20) & 75.00 [60.00, 90.00] & 0.138 & 10.00 / 100.00\\ \hline
+Voice, learned weights (deployed) & Original media (127 / 90) & 18.89 [13.36, 23.48] & 0.900 & 80.00 / 2.36\\ \hline
+Voice, AASIST-L from scratch & Original media (127 / 90) & 36.84 [29.96, 42.93] & 0.648 & 22.22 / 61.42\\ \hline
+Face, learned weights & Glasses calls (20 / 20) & 20.00 [7.50, 35.00] & 0.855 & 0.00 / 100.00\\ \hline
+Face, CNN (deployed) & Glasses calls (20 / 20) & 40.00 [22.50, 55.00] & 0.650 & 45.00 / 30.00\\ \hline
+Face, CNN (deployed) & Glasses, FF++ real vs avatar on one screen (14 / 20) & 64.64 [43.93, 80.39] & 0.339 & 45.00 / 78.57\\ \hline
+Face, CNN (deployed) & Original media (171 / 106) & 72.58 [67.58, 79.10] & 0.193 & 99.06 / 2.92\\ \hline
+Face, hand-set heuristic & Original media (171 / 108) & 43.08 [37.06, 48.91] & 0.659 & 37.04 / 49.12\\ \hline
+Document, learned weights (deployed) & Mock IDs (18 / 36) & 44.44 [27.78, 56.94] & 0.642 & 0.00 / 100.00\\ \hline
+Face-to-ID (deployed) & Mock IDs (108 / 216 pairs) & 0.00 & 1.000 & FMR 44.44 / FNMR 0.00\\ \hline
+\end{tabularx}
+\setlength{\tabcolsep}{6pt}
+
+{\setstretch{1}\fontsize{9}{11}\selectfont APCER: attacks accepted; BPCER: genuine rejected, at the threshold frozen on ASVspoof, FaceForensics++, SIDTD or LFW development data. Segments and frames of one video are correlated and the own sets are small, so the confidence intervals are optimistic.}
+
+\Tcap{5.9: Fused Verdicts on Own-Device and Own-Media Calls (Video-Call Scenario, Deployed Models)}{tab5.9}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|c|c|c|c|c|}
+\hline
+\B{Calls} & \B{n} & \B{Trusted} & \B{Secondary} & \B{High-risk} & \B{Insufficient}\\ \hline
+Glasses: genuine video calls & 20 & 14 & 5 & 1 & 0\\ \hline
+Glasses: AI-avatar calls & 20 & 5 & 15 & 0 & 0\\ \hline
+Original media: real people (5-s segments) & 171 & 118 & 7 & 2 & 44\\ \hline
+Original media: AI avatars (5-s segments) & 108 & 71 & 19 & 0 & 18\\ \hline
+\end{tabularx}
+
+Three findings follow. \textbf{First, separation transfers better than calibration.} Through the glasses, the deployed voice model and the face features with learned weights separate genuine from AI calls at 20\% EER (AUC 0.86--0.88), and face-to-ID separates the two members perfectly, but every threshold frozen on a benchmark sits in the wrong place on the new data: the voice threshold accepted every AI voice on the glasses and 80\% on original media; the LFW-chosen face-to-ID threshold accepted 44\% of impostor pairs, because the two members' impostor similarity (mean 0.30) is far above LFW's (0.02), a known demographic effect of face recognisers trained on web images. A threshold cannot simply be borrowed from another recording either: setting the voice threshold on one real/AI video pair and applying it to the other accepted 28.9\% of AI segments with no genuine rejected in one direction, and 2.2\% with 79.5\% of genuine rejected in the other. \textbf{Second, detectors trained on 2019-era fakes do not recognise 2026 commercial avatars.} On clean original media the FaceForensics++ CNN ranks avatar frames as \emph{more} genuine than real ones (AUC 0.19), and the AASIST-L variants reach 37--69\% EER; through the glasses the CNN is near chance. \textbf{Third, the document model does not transfer to clean digital cards:} it flags every card, genuine or not, and its two global ELA statistics cannot localise a small edited patch (50\% EER on ID-number edits, 38.9\% on photo swaps). At system level, the fusion's secondary-verification band still did useful work through the glasses -- 15 of 20 AI-avatar calls were sent for secondary verification -- but 5 reached Trusted, and on original media 71 of 108 avatar segments did. Retraining on new real and AI-avatar videos, with these test sets held out, is reported next.
+
+\textbf{Retraining on new videos.} To test whether these failures come from the training data rather than the design, the voice learned weights and the face CNN were retrained (\texttt{training/adapt/adapt\_media.py}) on videos collected on 3 December, none of which appears in any test set: ten real-person videos (seven phone video messages from consenting volunteers, two screen-recorded Google Meet calls, and one public monologue clip used for training only) and ten AI-avatar videos from several commercial generators (four screen-recorded avatar calls, and six watermarked or slide-style avatar videos used for training only). Videos were split by video: two real videos and one avatar video, chosen by recording type before any test result, formed the development set that picked the CNN epoch and froze every threshold. The test sets -- the glasses recordings, the original four videos, and a new screen-recorded Meet call of one test-set member, who appears in no training video -- were not used for training, selection or thresholds. Table 5.10 reports the results through the server's own code path (\texttt{training/adapt/check\_deployed.py}). On original media the voice EER fell from 18.5\% to 3.2\% (AI segments accepted: 80\% to 3\%) and the face CNN's from 72.9\% to 20.6\% (99\% to 25\%); no avatar segment reached Trusted, against 71 before. Every segment of the screen-recorded real call was rated High-risk by the old models -- they had partly learned to flag screen-captured audio -- and Trusted by the retrained ones. Through the glasses the voice gain held (AI voices accepted: 100\% to 20\%; 10 of 20 avatar calls High-risk and 3 Trusted, against 0 and 5), but the retrained face CNN did not help (50\% EER), because a screen filmed by the glasses camera differs from both training sources. The costs: more genuine segments were sent for secondary verification (56 of 171, against 7), because a threshold frozen on a three-video development set is coarse; the gains are measured on few people; and some training avatars come from the same platform as the test avatar, though none is the same avatar. The retrained models are therefore an opt-in server setting (\texttt{FDS\_MODEL\_SET=adapted}), used for the final demonstration because they are the ones that catch an AI voice through the glasses; the defaults are unchanged.
+
+\Tcap{5.10: Retraining on New Videos: Default versus Adapted Models (Test Sets Held Out)}{tab5.10}
+\setlength{\tabcolsep}{3pt}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{92pt}|c|c|}
+\hline
+\B{Measure} & \B{Test set} & \B{Default} & \B{Adapted}\\ \hline
+Voice EER (\%) & Original media & 18.5 & 3.2\\ \hline
+Voice: AI / genuine accepted & Original media & 80\% / 98\% & 3\% / 67\%\\ \hline
+Voice: AI / genuine accepted & Glasses (20 / 20) & 100\% / 100\% & 20\% / 90\%\\ \hline
+Face CNN EER (\%) & Original media & 72.9 & 20.6\\ \hline
+Face CNN: AI / genuine accepted & Original media & 99\% / 97\% & 25\% / 85\%\\ \hline
+Face CNN EER (\%) & Glasses & 40.0 & 50.0\\ \hline
+Fused: Trusted / Secondary / High-risk & Media, AI avatars (108) & 71 / 19 / 0 & 0 / 0 / 93\\ \hline
+Fused: Trusted / Secondary / High-risk & Media, real people (171) & 118 / 7 / 2 & 60 / 56 / 12\\ \hline
+Fused: Trusted / Secondary / High-risk & Screen-recorded real call (18) & 0 / 0 / 18 & 18 / 0 / 0\\ \hline
+Fused: Trusted / Secondary / High-risk & Glasses, AI-avatar calls (20) & 5 / 15 / 0 & 3 / 7 / 10\\ \hline
+Fused: Trusted / Secondary / High-risk & Glasses, genuine calls (20) & 14 / 5 / 1 & 13 / 6 / 1\\ \hline
+\end{tabularx}
+\setlength{\tabcolsep}{6pt}
+
+{\setstretch{1}\fontsize{9}{11}\selectfont Accepted: module score above the 0.65 line. Media segments without speech or a face are not scored and fused segments with neither are Insufficient evidence (not shown). Default thresholds come from the benchmark development sets, adapted ones from the three-video adaptation development set.}
+
+\textbf{Newer pretrained detectors.} As a further rung, four newer community detectors from Hugging Face were tested on the same data on a GPU server, with each pass mark frozen on ASVspoof or FaceForensics++ development data (\texttt{eval/results/pretrained\_community.md}). The best, a wav2vec 2.0 XLS-R voice detector, reached 14.31\% EER on the original media with 10\% of AI segments accepted -- better than the deployed default (18.5\%) but well behind the model retrained on our clips (3.2\%) -- and through the glasses it accepted every AI voice. A second voice detector separated the original media perfectly but in the reverse direction (AUC 0.00), i.e.\ it keys on the recording channel rather than on synthesis; two face ViTs were at chance even on FaceForensics++. No downloaded model beat the models retrained on a few hundred of our own clips, and none worked through the glasses.
+
+\textbf{Approach ladder across modules.} Figure 5.11 summarises the ladder. In every module, the hand-set heuristic was near chance on its benchmark. For voice and documents, the simple learned-weight model transferred better to real-world or unseen data than the deep models, which won on data like their training data; for faces, the fine-tuned CNN is far ahead on FaceForensics++ but did not transfer to current AI avatars (Table 5.8).
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=\textwidth]{fig_ladder_summary.png}\\[2pt]
+\Fcap{5.11: Approach Ladder per Module (Deployed Approach Outlined)}{fig5.11}
+\end{minipage}\end{center}
+
+\textbf{Security layer.} Figure 5.12 shows the hash-chained audit log in use: four verdicts are logged and verified, one stored verdict is then changed directly in the database, and the next verification reports the first altered entry.
+
+\begin{center}\begin{minipage}{\textwidth}\centering
+\includegraphics[width=0.9\textwidth]{fig_audit_verify.png}\\[2pt]
+\Fcap{5.12: Audit-Log Verification Detecting an Edited Verdict (TC13)}{fig5.12}
+\end{minipage}\end{center}
+
+
+\textbf{Comparison with existing approaches.} Table 5.11 compares this work with the surveyed approaches along the gaps of Section 1.3, stating only what is built or measured.
+
+\Tcap{5.11: Comparison with Existing Approaches}{tab5.11}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{88pt}|>{\raggedright\arraybackslash}p{100pt}|>{\raggedright\arraybackslash}p{90pt}|>{\raggedright\arraybackslash}X|}
+\hline
+\B{Property} & \B{Surveyed detectors} & \B{Existing tools} & \B{This work}\\ \hline
+Protected user & -- & Businesses verifying customers (G4) & Government/CII employee\\ \hline
+Combining checks & Evaluated in isolation (G1) & -- & Scenario-aware fusion with escalation floor (built; own-device verdicts in Table 5.9)\\ \hline
+Real-world transfer & Benchmark accuracy does not transfer (G2) & -- & Every module evaluated on benchmark, real-world or unseen, own-device and own-media data\\ \hline
+Microcontroller & Not explored (G3) & -- & On-device voice classifier, matching the server on a PC and on the board (features 1.30 s)\\ \hline
+ID capture & Stationary, high-resolution cameras (G5) & -- & Wearable capture built; document and face-to-ID tested on digital cards, not yet through the camera\\ \hline
+Biometric database & -- & Enrolled databases (G7) & None; fresh analysis only\\ \hline
+Delivery & -- & -- & LED and wearer-app notification with vibration (built)\\ \hline
+Latency & -- & -- & PC: 1.0--7.4 s; glasses: 1.6--3.1 s after the clip\\ \hline
+\end{tabularx}
+
+\textbf{Hardware end-to-end run (4 December).} The final firmware (on-device voice features, voice classifier and image check) ran on the glasses in the pod, with the gateway on the phone over its hotspot (RSSI $-$41 dBm) and the retrained models on the server, for 59 cycles in 19 minutes (\texttt{eval/results/hardware\_e2e\_4dec.md}). \emph{On the board}, the voice features took 1.30 s per 5-s clip, above the 1-s target, the classifier under 1 ms, and the image check 0.22--0.24 s; the on-device classifier matched the server model to three decimals on seven clips, and dark or blurred frames were not sent (TC07, TC09). \emph{Latency}: the verdict reached the glasses and the wearer app 1.6--3.1 s (typically 2.1--2.3 s) after the end of each clip, about 7--8 s after speech began, within the 10-s target; power-on to the first verdict took 13 s (TC21, TC22). \emph{Reliability}: 58 of 59 verdicts reached the app; the one that did not was during a deliberate server outage, with no unplanned failure. \emph{Offline}: with the server stopped, a cycle with speech returned the glasses' own voice verdict marked offline after 13.8 s; a cycle with no speech had nothing to fall back on and took 26.9 s; after the server restarted, cycles went through again without any action on the glasses or phone (TC08). Because the on-device classifier is the default model, which accepted 9 of 9 AI-avatar cycles in this run, an offline verdict cannot catch an AI voice. \emph{Verdicts}: a genuine video call on the laptop gave 4 Trusted and 1 High-risk in 5 cycles; an AI-avatar video gave no Trusted verdict in 9 cycles (5 Needs secondary verification, 4 High-risk), with voice and face failing in different cycles, so both checks were needed. A team member speaking live to the glasses gave 1 Trusted, 2 Secondary and 5 High-risk in 8 cycles: the retrained voice model leans mostly on the high-frequency energy ratio, and its genuine training clips were all calls and phone videos that lose their top end, while its AI clips were clean screen captures, so live speech with a full top end reads as AI (the default model accepted 7 of 7 of these clips). The same feature explains the one failed genuine call cycle, whose ratio was about 100 times that of the others because of a noise burst, and why abrupt pauses hurt: room noise then makes up more of the clip. The retrained model is therefore specific to the video-call channel it was trained and tested on. After this run an in-person mode was added: when the wearer selects In person in the app, the gateway reports the scenario to the glasses, which capture the visitor's face, light the LED for 3 s as a cue to hold up the ID card, and capture the card in the same cycle, sending both images together so that the document check and face-to-ID matching use only the credentials presented in that interaction; the voice is not sent in person, where the threat is a forged ID rather than a cloned voice. It compiles and passes the gateway tests but has not yet been run on the glasses (\sP).
+
+Still not measured is the in-person own-device set (live person versus photograph, a physical ID through the camera), which was not recorded.
+
+\clearpage
+\Sec{5.6 Inferences Drawn}{s5.6}
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item \textbf{Benchmark accuracy is not real-world accuracy.} The same pretrained model went from 0.99\% EER on the benchmark to 44.45\% on real-world audio.
+\item \textbf{Simple, small models can be the better choice.} Learned weights on three simple features reached a lower real-world EER point estimate (31.96\%) than the three deep variants (40--44\%) and fit a microcontroller; the confidence intervals of the learned model and the best deep model overlap.
+\item \textbf{Channel-aware training fixes the simulated channel but not unseen synthesis.} It reduced simulated-channel EER from 17.4\% to 2.9--5.4\%, but did not fix In-the-Wild, and the simulated microphone did not yet match the real one: the fine-tuned model rejected all 12 genuine glasses clips.
+\item \textbf{Training from scratch beat fine-tuning} on the simulated channel and on real-world audio (lower point estimates), and the simulated-channel result reproduced on a second GPU; the In-the-Wild confidence intervals overlap.
+\item \textbf{Evaluation exposes failures that demos hide.} The face-to-ID baseline flagged 64.50\% of genuine LFW pairs at the fusion's 0.65 threshold; diagnosing it led to the detector fix. End-to-end tests with simulated traffic exposed two verdict-path faults that unit tests had missed.
+\item \textbf{The pattern holds beyond voice.} The fine-tuned document CNN was best on the document types it was trained on (13.95\%) but 47.72\% on new types, where two ELA features with learned weights reached 18.09\%. The face CNN is far ahead of the heuristics on FaceForensics++ (12.86\% against 44.43\%), which shares its training distribution; the own-device and own-media tests show that this does not hold for current AI avatars.
+\item \textbf{Pipeline details matter as much as models.} Changing only the face detector halved the face-to-ID EER (16.00\% to 8.20\%); on the glasses, a microphone front end and camera exposure settings decided whether anything could be scored at all.
+\item \textbf{Separation transfers better than calibration.} On the glasses and on original media, the deployed models still ranked genuine above AI (EER 19--20\%, AUC 0.86--0.90; face-to-ID perfectly), but thresholds frozen on benchmarks were misplaced; per-deployment calibration is required.
+\item \textbf{Detectors trained on older fakes miss current ones.} Models trained on 2019-era face swaps and speech synthesis did not recognise 2026 commercial AI avatars, even on clean media.
+\end{enumerate}
+
+\Sec{5.7 Validation of Objectives}{s5.7}
+\Tcap{5.12: Validation of Objectives}{tab5.12}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{170pt}|>{\raggedright\arraybackslash}X|}
+\hline
+\B{Objective} & \B{Status}\\ \hline
+1. Wearable fraud-detection system in smart glasses using an Edge--Gateway--Cloud framework & \sB on a PC: gateway, server and wearer app end to end; capture to LED verified on the glasses (TC05); full chain on the glasses, 58 of 59 cycles (4 Dec)\\ \hline
+2. On-device feature extraction for audio and visual inputs & Voice features and classifier match the server on a PC (TC07); run on the board: features 1.30 s, image check 0.23 s, offline verdict verified\\ \hline
+3. Unified multi-modal verification combining voice, facial and document authentication & \sB: four modules with deployed models and scenario-aware fusion (TC10, TC16--TC20 with simulated traffic; video-call verdicts through the glasses in Table 5.9); calibration to the device is future work\\ \hline
+4. Real-time fraud detection with immediate risk assessments and analytics & \sB: verdicts with recommended actions, hash-chained audit log, threat intelligence; 1.0--7.4 s on a PC, 1.6--3.1 s after each clip on the glasses; security dashboard \sB\\ \hline
+\end{tabularx}
+%==============================================================
+%                       CHAPTER 6
+%==============================================================
+\Chapter{CONCLUSIONS AND FUTURE DIRECTIONS}{ch6}
+\Sec{6.1 Conclusions}{s6.1}
+The Real-Time Fraud Detection Smart Glasses system addresses authority-impersonation attacks on government and CII employees with a wearable, decision-support-only system that fuses voice, face, document and face-to-ID checks by scenario. Firmware capture of voice and images, the four analysis modules with their deployed models, four-verdict fusion, the security layer, the phone gateway and the wearer app are built; the glasses produced a fused verdict on the LED end to end on 20 November, and the gateway--server--app path passed every scenario test with simulated glasses traffic on 27 November. The 3D-printed glasses with the electronics pod are assembled. The gateway and wearer app run on an Android phone, and the security dashboard shows the verdict log, alerts and audit-chain check. On 4 December the full chain ran on the glasses: verdicts 1.6--3.1 s after each 5-s clip, 58 of 59 cycles delivered, and the offline fallback verified; no AI-avatar cycle was rated Trusted, but live in-person speech is outside the retrained voice model's channel.
+
+The main finding is that benchmark results do not predict real-world performance: the same pretrained voice model went from 0.99\% to 44.45\% EER. Evaluating every approach on benchmark, real-world and own-device data with one protocol led to deploying a small learned-weight model that had the lowest real-world EER point estimate and the fewest genuine glasses clips rejected, and that fits the microcontroller. The same pattern appeared for documents, where learned weights on two ELA features transferred to unseen document types far better than a fine-tuned CNN; for faces, a fine-tuned CNN cut the EER from 49\% to 13\%. Evaluating the face-to-ID baseline on LFW exposed a pipeline weakness that demonstrations had not shown, and fixing the detector halved its error. Own-device and own-media tests then showed the limit of benchmark-trained detectors: through the glasses the deployed models still separate genuine from AI calls (20\% EER, AUC 0.86--0.88), and the fusion sent 15 of 20 AI-avatar calls for secondary verification, but thresholds frozen on benchmarks did not transfer, and detectors trained on 2019-era fakes did not recognise 2026 commercial AI avatars. Retraining on twenty new videos, with every test set held out, confirmed that the gap is mostly one of training data: on the original media the voice EER fell from 18.5\% to 3.2\% and the face CNN's from 72.9\% to 20.6\%, no avatar segment reached Trusted, and through the glasses AI voices accepted fell from 100\% to 20\%, at the cost of more genuine calls sent for secondary verification. Per-deployment calibration and larger, more varied training data are therefore the main next steps. Edge measurements on the board and latency on hardware are pending (Section 5.5).
+
+\Sec{6.2 Environmental, Economic and Societal Benefits}{s6.2}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{Societal:} gives government and CII employees an independent, real-time second opinion against impersonation, and the same mechanism protects citizens from ``digital arrest'' scams. Because the system only recommends, decisions stay with the employee and the security team.
+\item \textbf{Economic:} the total hardware cost is Rs.~3,141.55, as the enclosure was provided at no cost to the team; all software is open source, and the server runs on an existing laptop.
+\item \textbf{Privacy:} uploads are deleted per request, no biometrics are stored and features are sent instead of audio, in line with the data-minimisation principle of the DPDP Act 2023 [10].
+\item \textbf{Environmental:} the system reuses a phone and an existing laptop instead of dedicated servers, and on-device voice processing avoids streaming audio; energy use was not measured.
+\end{itemize}
+
+\Sec{6.3 Reflections}{s6.3}
+Over-investing in the voice module (about two weeks) cost time on the other modules, so time-boxed approach ladders were introduced. Measuring on real-world data earlier would have redirected effort sooner. Hardware issues took longer than expected, and disconnect-reason logging saved hours of Wi-Fi debugging. End-to-end tests with simulated glasses traffic found faults that unit tests had missed, and should have been run as soon as the gateway existed. Team reflections: the team learned to trust measurements over reports, to record its own test data early, and to split work by interface (glasses, gateway, server, app) so that members could build and test in parallel; the last week showed that hardware testing needs more time than planned and should start as soon as each part exists.
+
+\Sec{6.4 Future Work}{s6.4}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item Bone-conduction feedback.
+\item A self-supervised voice front-end (wav2vec 2.0 [18] / XLS-R [19]), as used for spoofing detection in [20], fine-tuned on modern TTS systems (e.g.\ MLAAD) together with audio captured through the wearable; a pretrained XLS-R detector reached 14.3\% EER on our media but failed through the glasses.
+\item Deep models on the device.
+\item Fusion weights and thresholds calibrated per deployment from larger own-device data.
+\item Training on current talking-head avatars and voice cloning at scale (recent in-the-wild deepfake sets, more people and generators, avatars filmed through the glasses camera), extending the first retraining in Table 5.10.
+\item Localised forgery detection trained on camera-captured ID cards.
+\item Capturing the ID card at a higher resolution (the OV3660 supports 2048$\times$1536), so that the portrait on a card is large enough for face-to-ID matching.
+\item Voice features computed on speech frames only, live in-person speech in the training data, and verdicts combined over several 5-s windows (Section 5.4.6).
+\item Face-to-ID thresholds checked across demographic groups.
+\item The in-person own-device set: live person versus photograph, and a physical ID through the glasses camera.
+\item Presentation-attack detection for printed photographs and screen replays (the face model is trained for deepfakes).
+\item A native phone app over Bluetooth, with system notifications that arrive while the app is in the background.
+\item A full security-operations console.
+\item Coercion-language detection with Hindi and English speech-to-text.
+\item Indian-language voice test sets (Kathbath, IndicSynth).
+\item Official letters and orders.
+\item Robustness to replay and adversarial inputs.
+\item A pilot with a government department.
+\end{itemize}
+Commercial smart glasses have begun to open their sensors to developers: Meta's Wearables Device Access Toolkit, in developer preview, gives mobile apps access to the camera and microphones of Ray-Ban Meta glasses [35].
+
+%==============================================================
+%                       CHAPTER 7
+%==============================================================
+\Chapter{PROJECT METRICS}{ch7}
+\Sec{7.1 Challenges Faced}{s7.1}
+\Tcap{7.1: Challenges and Resolutions}{tab7.1}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{190pt}|>{\raggedright\arraybackslash}X|}
+\hline
+\B{Challenge} & \B{Resolution}\\ \hline
+Official PlatformIO platform stuck on ESP-IDF 4.4 (no PDM driver) & Switched to pioarduino\\ \hline
+PSRAM not detected & qio\_opi memory setting\\ \hline
+OV3660 hung at initialisation (August) and produced upside-down frames & Background initialisation task and vertical flip\\ \hline
+Wi-Fi: 5 GHz hotspot invisible, weak signal, client isolation, VPN interference & 2.4 GHz hotspot, retries, disconnect-reason logging, VPN off\\ \hline
+Narrow-band microphone broke the voice heuristic & Learned weights, channel-aware training, own-device tests\\ \hline
+GPU memory spill & Batch size $\leq$ 16 for scoring\\ \hline
+GPU throttling & Train on AC power\\ \hline
+Background training jobs killed & Detached, resumable training\\ \hline
+Averaging hid failed checks & Escalation floor; failures reported even when a required check is missing\\ \hline
+FaceForensics++ access & Requested; granted 26 November\\ \hline
+Fine-tuned models did not transfer to unseen conditions (voice, documents) & Approach ladder with the deployed approach chosen on real-world or unseen data\\ \hline
+A worker crash stalled FaceForensics++ frame extraction & Resumable extraction\\ \hline
+Face-to-ID models loaded on first use, over the gateway's time budget & Models loaded at start-up\\ \hline
+Pod muffled the microphone; genuine speech fell below the speech gate & Port in front of the microphone; firmware high-pass filter and gain\\ \hline
+Camera burned a lit laptop screen to white in a dim room & Lower exposure bias, no night mode, gain cap; highlight-priority exposure loop\\ \hline
+Benchmark-frozen thresholds misplaced on own device and own media; commercial avatars unlike benchmark fakes & Reported as findings; per-deployment calibration and retraining on new avatar data\\ \hline
+\end{tabularx}
+
+\Sec{7.2 Relevant Subjects}{s7.2}
+The project drew on the following subject areas of the B.E. programme:
+\begin{itemize}
+\item \textbf{Machine Learning and Deep Learning:} logistic regression, CNN fine-tuning (EfficientNet-B0), graph-attention voice models (AASIST-L), train/development/test discipline and EER-based evaluation.
+\item \textbf{Digital Signal and Image Processing:} spectral features (FFT, spectral centroid, energy), filtering of the microphone signal, error-level analysis and Laplacian sharpness for images.
+\item \textbf{Embedded Systems and Microprocessors:} ESP32-S3 firmware in C++, PDM audio and camera drivers, FreeRTOS tasks, PSRAM and on-device (TinyML) inference.
+\item \textbf{Computer Networks:} Wi-Fi, HTTP and WebSocket communication between glasses, phone gateway and server, time budgets and retries.
+\item \textbf{Information and Network Security:} device tokens, API keys, hash-chained audit logs, threat modelling and the OWASP API Security Top 10.
+\item \textbf{Database Management Systems:} the SQLite audit log and its tamper check.
+\item \textbf{Software Engineering:} requirements, UML design, test cases, version control and a staged evaluation protocol.
+\item \textbf{Web and Mobile Development:} FastAPI services, the React dashboard and the wearer app on an Android phone.
+\end{itemize}
+
+\Sec{7.3 Interdisciplinary Knowledge Sharing}{s7.3}
+The project combines embedded systems (ESP32-S3 firmware, PDM audio, camera drivers), signal processing and machine learning (voice features, AASIST-L, FaceNet), web and mobile development (FastAPI, React, Termux), security engineering (hash-chained logs, API keys, OWASP API Security Top 10) and data-protection law (DPDP Act 2023). Examples of knowledge shared across these areas: the voice features computed in C++ on the glasses had to match the Python features on the server to within 2e-6, so firmware and machine-learning work were checked against each other; the gateway's 17-s time budget was set from the models' measured start-up and inference times; and the data-protection rule that no biometric reference is stored shaped the database, the API and the evaluation design.
+
+\Sec{7.4 Peer Assessment Matrix}{s7.4}
+Table 7.2 presents the peer assessment matrix: each member rated the contribution of every member on a scale of 1 (minimum) to 5 (maximum).
+
+\Tcap{7.2: Peer Assessment Matrix}{tab7.2}
+\begin{center}\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\cline{3-7}
+\multicolumn{2}{c|}{} & \multicolumn{5}{c|}{Evaluation of}\\ \cline{3-7}
+\multicolumn{2}{c|}{} & S1 & S2 & S3 & S4 & S5\\ \hline
+\multirow{5}{*}{\begin{tabular}{@{}c@{}}Evaluation\\By\end{tabular}} & S1 & 5 & 5 & 5 & 5 & 5\\ \cline{2-7}
+ & S2 & 5 & 5 & 5 & 5 & 5\\ \cline{2-7}
+ & S3 & 5 & 5 & 5 & 5 & 5\\ \cline{2-7}
+ & S4 & 5 & 5 & 5 & 5 & 5\\ \cline{2-7}
+ & S5 & 5 & 5 & 5 & 5 & 5\\ \hline
+\end{tabular}\end{center}
+Here: S1 -- Jeevant Verma; S2 -- Aniket Saxena; S3 -- Lakshita Gupta; S4 -- Mannat Kaur Miglani; S5 -- Yuvansh Pathak.
+
+\Sec{7.5 Role Playing and Work Schedule}{s7.5}
+Table 7.3 lists each member's role \ph{verify} \textit{(team to confirm)}. The work schedule is shown in Figure 3.2 and the work packages in Table 3.2.
+
+\Tcap{7.3: Roles}{tab7.3}
+\noindent\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{110pt}|>{\raggedright\arraybackslash}X|}
+\hline
+\B{Member} & \B{Role}\\ \hline
+Jeevant Verma & Team lead; firmware; backend; evaluation and training; integration\\ \hline
+Mannat Kaur Miglani & Patent disclosure; research paper\\ \hline
+Lakshita Gupta & Face-modules literature\\ \hline
+Aniket Saxena & Document-module literature\\ \hline
+Yuvansh Pathak & Initial firmware; TinyML literature; reproducibility training run; phone gateway; wearer app; security dashboard\\ \hline
+\end{tabularx}
+
+\Sec{7.6 Student Outcomes Description and Performance Indicators (A-K Mapping)}{s7.6}
+Table 7.4 maps the Student Outcomes (SO1--SO7) for the course `UCS794- Capstone Project' achieved in this project.
+
+\begin{center}\B{Table 7.4: SO1-SO7 Mapping for the course `UCS794- Capstone Project'}\end{center}\label{tab7.4}
+\vspace{-4pt}
+\setlength{\tabcolsep}{4pt}
+\noindent\begin{longtable}{|>{\centering\arraybackslash}p{24pt}|>{\raggedright\arraybackslash}p{150pt}|>{\raggedright\arraybackslash}p{195pt}|}
+\hline
+\rowcolor{yellow}\B{SO} & \B{SO Description} & \centering\B{Outcome}\tabularnewline \hline
+\endhead
+1.1 & Ability to identify and formulate problems related to computational domain & Identified authority-impersonation attacks on government and CII employees, which network, endpoint and enrolled-biometric controls do not see.\\ \hline
+1.2 & Apply engineering, science, and mathematics body of knowledge to obtain analytical, numerical, and statistical solutions to solve engineering problems. & Used spectral features, logistic regression, embedding distances, Platt calibration, weighted fusion and bootstrap confidence intervals.\\ \hline
+2.1 & Design computing system(s) to address needs in different problem domains and build prototypes, simulations, proof of concepts, wherever necessary, that meet design and implementation specifications. & Designed a seven-part Edge--Gateway--Cloud system; built ESP32-S3 capture firmware with on-device voice classification, four analysis modules, a phone gateway and a wearer app; produced an end-to-end fused verdict on the glasses (TC05).\\ \hline
+2.2 & Ability to analyze the economic trade-offs in computing systems. & Hardware for Rs.~3,141.55 in total (enclosure provided at no cost); chose a small learned-weight voice model that fits the microcontroller over larger models.\\ \hline
+3.1 & Prepare and present variety of documents such as project or laboratory reports according to computing standards and protocols. & Prepared SRS, UML diagrams and this report following IEEE citation style and ISO/IEC metric definitions.\\ \hline
+3.3 & Able to communicate effectively with peers in well organized and logical manner using adequate technical knowledge to solve computational domain problems and issues. & Weekly reviews with the mentor; interface contracts (glasses--gateway--server) agreed between members; results shared as versioned tables in the repository.\\ \hline
+4.1 & Aware of ethical and professional responsibilities while designing and implementing computing solutions and innovations. & Decision support only; no stored biometrics; uploads deleted per request; only consenting team members recorded (DPDP Act 2023).\\ \hline
+4.3 & Evaluate computational engineering solutions considering environmental, societal, and economic contexts. & Evaluated societal, economic and privacy benefits (Section 6.2).\\ \hline
+5.1 & Participate in the development and selection of ideas to meet established objective and goals. & Revised the problem statement to authority impersonation of CII employees; selected each module's approach from a ladder of alternatives by measured results.\\ \hline
+5.2 & Able to plan, share and execute task responsibilities to function effectively by creating collaborative and inclusive environment in a team. & Divided literature and modules among five members and tracked work packages (Tables 3.2 and 7.2).\\ \hline
+6.1 & Ability to perform experimentations and further analyze the obtained results. & Evaluated every approach on the ladder for voice (three tiers), face (FaceForensics++), documents (SIDTD, including unseen types) and face-to-ID (LFW) with one protocol.\\ \hline
+6.2 & Ability to analyze and interpret data, make necessary judgement(s) and draw conclusion(s). & Used real-world and unseen-data results to choose the deployed voice and document models, and diagnosed and fixed the face-to-ID pipeline.\\ \hline
+7.1 & Able to explore and utilize resources to enhance self-learning. & Self-learned ESP32-S3 firmware with PlatformIO/pioarduino, PyTorch training, FastAPI, React and DeepFace.\\ \hline
+\end{longtable}
+\setlength{\tabcolsep}{6pt}
+
+\Sec{7.7 Brief Analytical Assessment}{s7.7}
+The project delivered a working wearable system: glasses, phone gateway, analysis server, wearer app and security dashboard ran together on hardware, with verdicts 1.6--3.1 s after each 5-s clip and 58 of 59 cycles delivered. Its strongest contribution is the evaluation: every module was tested on benchmark, real-world and own-device data with one protocol, which showed that benchmark accuracy does not transfer (0.99\% to 44.45\% EER for the same voice model) and that frozen benchmark thresholds are misplaced on real devices. Retraining on a few hundred of our own clips fixed most of the gap on held-out videos, and no AI-avatar cycle was rated Trusted through the glasses. The results are not yet reliable enough for deployment: the test sets are small, a single noisy 5-s window can flip a verdict, the retrained voice model does not handle live in-person speech, the face model gains little through the glasses camera, the document check flags clean digital cards, and the in-person own-device set was not recorded. The system is therefore a decision-support prototype whose next steps features on speech frames only, combining several windows, more wearable training data and localised document-forgery detection are identified by its own measurements.
+%==============================================================
+%                       APPENDIX A: REFERENCES
+%==============================================================
+\clearpage
+\setlength{\parskip}{0pt}
+\pghead{APPENDIX A: REFERENCES}\label{appA}\vspace{-\aftergap}\vspace{2\baselineskip}
+\begin{singlespace}\fontsize{12}{14.5}\selectfont
+\begin{list}{}{\setlength{\labelwidth}{28pt}\setlength{\leftmargin}{34pt}\setlength{\labelsep}{6pt}\setlength{\itemsep}{6pt}\setlength{\parsep}{0pt}\setlength{\topsep}{0pt}}
+\item[{[1]}] N. Krawetz, ``A picture's worth: Digital image analysis and forensics,'' presented at Black Hat Briefings, Las Vegas, NV, USA, 2007.
+\item[{[2]}] F. Schroff, D. Kalenichenko, and J. Philbin, ``FaceNet: A unified embedding for face recognition and clustering,'' in \textit{Proc. IEEE/CVF CVPR}, 2015, pp. 815--823.
+\item[{[3]}] \textit{Information Technology -- Biometric Presentation Attack Detection -- Part 3: Testing and Reporting}, ISO/IEC 30107-3:2017.
+\item[{[4]}] J. C. Platt, ``Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods,'' in \textit{Advances in Large Margin Classifiers}, A. J. Smola, P. Bartlett, B. Sch\"olkopf, and D. Schuurmans, Eds. Cambridge, MA, USA: MIT Press, 1999, pp. 61--74.
+\item[{[5]}] P. Warden and D. Situnayake, \textit{TinyML: Machine Learning with TensorFlow Lite on Arduino and Ultra-Low-Power Microcontrollers}. Sebastopol, CA: O'Reilly Media, 2020.
+\item[{[6]}] J.-W. Jung, H.-S. Heo, H. Tak, H.-J. Shim, J. S. Chung, B.-J. Lee, H.-J. Yu, and N. Evans, ``AASIST: Audio anti-spoofing using integrated spectro-temporal graph attention networks,'' in \textit{Proc. IEEE ICASSP}, 2022, pp. 6367--6371.
+\item[{[7]}] Regula Forensics, ``KYC trends 2025: Deepfake and document forgery statistics,'' Regula Forensics, 2024.
+\item[{[8]}] Entrust Cybersecurity Institute, ``2025 Identity Fraud Report,'' Entrust, Nov. 2024. [Online]. Available: \url{https://www.entrust.com/company/newsroom/deepfake-attacks-strike-every-five-minutes-amid-244-surge-in-digital-document-forgeries}
+\item[{[9]}] N. M. M\"uller, P. Czempin, F. Dieckmann, A. Froghyar, and K. B\"ottinger, ``Does audio deepfake detection generalize?,'' in \textit{Proc. Interspeech}, 2022, pp. 2783--2787.
+\item[{[10]}] Government of India, \textit{The Digital Personal Data Protection Act, 2023} (No. 22 of 2023), Aug. 2023.
+\item[{[11]}] M. Todisco, X. Wang, V. Vestman, M. Sahidullah, H. Delgado, A. Nautsch, J. Yamagishi, N. Evans, T. H. Kinnunen, and K. A. Lee, ``ASVspoof 2019: Future horizons in spoofed and fake audio detection,'' in \textit{Proc. Interspeech 2019}, 2019, pp. 1008--1012.
+\item[{[12]}] R. Tolosana, R. Vera-Rodriguez, J. Fierrez, A. Morales, and J. Ortega-Garcia, ``DeepFakes and beyond: A survey of face manipulation and fake detection,'' \textit{Information Fusion}, vol. 64, pp. 131--148, 2020.
+\item[{[13]}] J. E. Tapia \textit{et al.}, ``Identity card presentation attack detection: A systematic review,'' 2025. [Online]. Available: arXiv:2511.06056
+\item[{[14]}] A. Khan \textit{et al.}, ``Battling voice spoofing: A review and generalizability evaluation of voice anti-spoofing methods,'' 2023. [Online]. Available: arXiv:2306.11214
+\item[{[15]}] X. Wang, J. Yamagishi, M. Todisco, H. Delgado, A. Nautsch, N. Evans, M. Sahidullah, V. Vestman, T. H. Kinnunen, and K. A. Lee, ``ASVspoof 2019: A large-scale public database of synthesized, converted and replayed speech,'' \textit{Computer Speech \& Language}, vol. 64, p. 101114, 2020.
+\item[{[16]}] X. Wang \textit{et al.}, ``ASVspoof 5: Crowdsourced speech data, deepfake attacks, and adversarial countermeasures,'' in \textit{Proc. Interspeech 2024}, 2024. [Online]. Available: arXiv:2408.08739
+\item[{[17]}] H. Tak, M. Kamble, J. Patino, M. Todisco, and N. Evans, ``RawBoost: A raw data boosting and augmentation method applied to automatic speaker verification anti-spoofing,'' in \textit{Proc. IEEE ICASSP}, 2022, pp. 6382--6386.
+\item[{[18]}] A. Baevski, Y. Zhou, A. Mohamed, and M. Auli, ``wav2vec 2.0: A framework for self-supervised learning of speech representations,'' in \textit{Proc. NeurIPS}, 2020, pp. 12449--12460.
+\item[{[19]}] A. Babu \textit{et al.}, ``XLS-R: Self-supervised cross-lingual speech representation learning at scale,'' in \textit{Proc. Interspeech}, 2022, pp. 2278--2282.
+\item[{[20]}] H. Tak, M. Todisco, X. Wang, J.-W. Jung, J. Yamagishi, and N. Evans, ``Automatic speaker verification spoofing and deepfake detection using wav2vec 2.0 and data augmentation,'' in \textit{Proc. Odyssey: The Speaker and Language Recognition Workshop}, 2022, pp. 112--119.
+\item[{[21]}] J. Deng, J. Guo, N. Xue, and S. Zafeiriou, ``ArcFace: Additive angular margin loss for deep face recognition,'' in \textit{Proc. IEEE/CVF CVPR}, 2019, pp. 4690--4699.
+\item[{[22]}] G. B. Huang, M. Ramesh, T. Berg, and E. Learned-Miller, ``Labeled Faces in the Wild: A database for studying face recognition in unconstrained environments,'' Univ. Massachusetts, Amherst, MA, USA, Tech. Rep. 07-49, Oct. 2007.
+\item[{[23]}] S. I. Serengil and A. Ozpinar, ``LightFace: A hybrid deep face recognition framework,'' in \textit{Proc. Innovations in Intelligent Systems and Applications Conf. (ASYU)}, 2020, pp. 1--5.
+\item[{[24]}] P. Viola and M. Jones, ``Rapid object detection using a boosted cascade of simple features,'' in \textit{Proc. IEEE CVPR}, 2001, vol. 1, pp. I-511--I-518.
+\item[{[25]}] K. Zhang, Z. Zhang, Z. Li, and Y. Qiao, ``Joint face detection and alignment using multitask cascaded convolutional networks,'' \textit{IEEE Signal Process. Lett.}, vol. 23, no. 10, pp. 1499--1503, Oct. 2016.
+\item[{[26]}] J. Deng, J. Guo, E. Ververas, I. Kotsia, and S. Zafeiriou, ``RetinaFace: Single-shot multi-level face localisation in the wild,'' in \textit{Proc. IEEE/CVF CVPR}, 2020, pp. 5203--5212.
+\item[{[27]}] A. R\"ossler, D. Cozzolino, L. Verdoliva, C. Riess, J. Thies, and M. Nie{\ss}ner, ``FaceForensics++: Learning to detect manipulated facial images,'' in \textit{Proc. IEEE/CVF ICCV}, 2019, pp. 1--11.
+\item[{[28]}] Y. Li, X. Yang, P. Sun, H. Qi, and S. Lyu, ``Celeb-DF: A large-scale challenging dataset for DeepFake forensics,'' in \textit{Proc. IEEE/CVF CVPR}, 2020, pp. 3207--3216.
+\item[{[29]}] M. Zanardelli, F. Guerrini, R. Leonardi, and N. Adami, ``Image forgery detection: A survey of recent deep-learning approaches,'' \textit{Multimedia Tools and Applications}, vol. 82, pp. 17521--17566, 2023.
+\item[{[30]}] C. Boned, M. Talarmain, N. Ghanmi, \textit{et al.}, ``Synthetic dataset of ID and travel documents,'' \textit{Scientific Data}, vol. 11, p. 1356, 2024.
+\item[{[31]}] M. Tan and Q. V. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \textit{Proc. ICML}, 2019, pp. 6105--6114.
+\item[{[32]}] L. Capogrosso \textit{et al.}, ``TinyML and on-device inference: A survey of applications,'' \textit{Electronics}, vol. 14, no. 8, 2025.
+\item[{[33]}] J. D. Velasquez-Henao \textit{et al.}, ``Emerging trends in TinyML: A review,'' \textit{Neurocomputing}, vol. 629, p. 129418, 2025.
+\item[{[34]}] P. Izmailov, D. Podoprikhin, T. Garipov, D. Vetrov, and A. G. Wilson, ``Averaging weights leads to wider optima and better generalization,'' in \textit{Proc. Conf. Uncertainty in Artificial Intelligence (UAI)}, 2018, pp. 876--885.
+\item[{[35]}] Meta, ``Introducing the Meta Wearables Device Access Toolkit,'' Meta for Developers, 2025. [Online]. Available: \url{https://developers.meta.com/blog/introducing-meta-wearables-device-access-toolkit/}
+\item[{[36]}] H. Chen and K. Magramo, ``Finance worker pays out \$25 million after video call with deepfake `chief financial officer','' CNN, Feb. 4, 2024.
+\item[{[37]}] C. Stupp, ``Fraudsters used AI to mimic CEO's voice in unusual cybercrime case,'' \textit{The Wall Street Journal}, Aug. 30, 2019.
+\item[{[38]}] Prime Minister's Office, Government of India, ``Mann Ki Baat,'' 115th episode, Oct. 27, 2024.
+\item[{[39]}] Seeed Studio, ``Getting started with Seeed Studio XIAO ESP32S3 (Sense),'' Seeed Studio Wiki. [Online]. Available: \url{https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/}
+\end{list}
+\end{singlespace}
+
+%==============================================================
+%                       APPENDIX B: PLAGIARISM REPORT
+%==============================================================
+\clearpage
+\pghead{APPENDIX B: PLAGIARISM REPORT}\label{appB}
+\setlength{\parskip}{8pt}
+As per the guidelines of the department, the final capstone report has been checked for plagiarism using an online plagiarism detection tool prior to submission.
+
+Tool, word count, similarity index and report: \ph{verify}
+\setlength{\parskip}{0pt}
+
+%================== SDG AND WP MAPPING: Capstone Portal printout (last pages) ==================
+\clearpage
+\begin{center}\label{sdg}\includegraphics[page=1,width=\textwidth,height=0.93\textheight,keepaspectratio]{cpg_mapping_sheet.pdf}\end{center}
+\clearpage
+\begin{center}\includegraphics[page=2,width=\textwidth,height=0.93\textheight,keepaspectratio]{cpg_mapping_sheet.pdf}\end{center}
+\clearpage
+\begin{center}\includegraphics[page=3,width=\textwidth,height=0.93\textheight,keepaspectratio]{cpg_mapping_sheet.pdf}\end{center}
+\end{document}

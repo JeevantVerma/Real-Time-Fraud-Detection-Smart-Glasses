@@ -112,15 +112,14 @@ class CycleTests(unittest.TestCase):
             self.assertEqual(r.json()["risk_level"], "FRAUD")
             self.assertIn("recommended_action", r.json())
 
-            self.assertCountEqual(stub.paths(), ["/voice-features", "/face-check", "/document-check",
-                                                 "/face-to-id-sync", "/risk-score"])
+            self.assertCountEqual(stub.paths(), ["/voice-features", "/face-check", "/face-to-id-sync",
+                                                 "/risk-score"])
             for req in stub.requests:
                 self.assertEqual(req.headers.get("x-api-key"), "srv-key")
-            doc_req = next(r for r in stub.requests if r.url.path == "/document-check")
-            self.assertIn(b'filename="document.jpg"', doc_req.content)
-            self.assertIn(b"\r\n\r\nid\r\n", doc_req.content)  # the ID card's bytes, not the face frame
+            id_req = next(r for r in stub.requests if r.url.path == "/face-to-id-sync")
+            self.assertIn(b"\r\n\r\nid\r\n", id_req.content)  # the ID card goes to face-to-ID only
             self.assertEqual(stub.last_risk, {
-                "voice_liveness_score": 0.82, "face_liveness_score": 0.4, "doc_authenticity_score": 0.9,
+                "voice_liveness_score": 0.82, "face_liveness_score": 0.4,
                 "face_id_match_score": 0.2, "scenario": "video_call", "caller_number": "+91 98765 43210"})
 
             event = c.get("/app/history").json()["verdicts"][0]
@@ -131,7 +130,6 @@ class CycleTests(unittest.TestCase):
                                                          "source": "glasses"})
             self.assertEqual(event["modules"]["face"]["status"], "suspicious")
             self.assertEqual(event["modules"]["face_id"]["status"], "fake")
-            self.assertEqual(event["modules"]["document"]["status"], "genuine")
             self.assertNotIn("caller_number", json.dumps(event))
 
     def test_document_and_raw_audio(self):

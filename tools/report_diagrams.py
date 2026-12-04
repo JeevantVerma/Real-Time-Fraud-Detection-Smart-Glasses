@@ -3,7 +3,7 @@
     python tools/report_diagrams.py [out_dir]     (default: deliverables/report_latex/figures)
 
 Status colours match the report's legend: green = built & verified, orange = being built /
-integration pending, grey dashed = future work. Status as of 4 Dec 2026 — update STATUS-dependent
+integration pending, grey dashed = future work. Update STATUS-dependent
 colours here when something changes, then rerun.
 """
 
@@ -66,7 +66,7 @@ def edge(b, side):
     return {"l": (x - w / 2, y), "r": (x + w / 2, y), "t": (x, y + h / 2), "b": (x, y - h / 2)}[side]
 
 
-def legend(ax, x, y, items=("built", "wip", "future"), fs=8):
+def legend(ax, x, y, items=("built", "future"), fs=8):
     names = {"built": "Built & verified", "wip": "Being built / integration pending", "future": "Future work",
              "store": "Data store (no biometrics)"}
     for i, k in enumerate(items):
@@ -103,7 +103,7 @@ def dataflow():
     app_in = box(ax, 10.2, 10.8, 4.8, 1.0, "Wearer app: scenario,\ncaller's number / link", "built")
     gw = box(ax, 10.2, 8.0, 4.8, 1.6, "/edge/cycle\n(device token; uploads\nheld in memory only)", "built")
     app_out = box(ax, 10.2, 4.6, 4.8, 1.2, "Wearer app: notification,\nvibration, history", "built")
-    mods = box(ax, 15.6, 8.0, 3.6, 1.6, "4 analysis\nmodules", "built")
+    mods = box(ax, 15.6, 8.0, 3.6, 1.6, "3 analysis\nmodules", "built")
     risk = box(ax, 15.6, 4.6, 3.6, 1.6, "/risk-score:\nfusion → verdict\n+ action", "built")
     ti = box(ax, 19.4, 8.0, 2.8, 1.4, "Threat\nindicators", "store")
     log = box(ax, 19.4, 4.6, 2.8, 1.6, "Audit log:\nscores + verdict,\nhash-chained", "store")
@@ -140,11 +140,11 @@ def sequence_in_person():
     steps = [
         ("emp", "gw", "select 'in person'", "built"),
         ("gl", "gl", "capture visitor's face (JPEG)", "built"),
-        ("gl", "gl", "LED lit 3 s: wearer holds up ID; capture ID card (JPEG)", "wip"),
-        ("gl", "gw", "/edge/cycle: face JPEG + id_document", "wip"),
-        ("gw", "mod", "/document-check (ID) and /face-to-id-sync (face, ID), in parallel", "built"),
-        ("mod", "fus", "doc_authenticity, face_id_match", "built"),
-        ("fus", "fus", "required: document + face-to-ID;\nfloor; threat intel", "built"),
+        ("gl", "gl", "LED lit 3 s: wearer holds up ID; capture ID card (JPEG)", "future"),
+        ("gl", "gw", "/edge/cycle: face JPEG + id_document", "future"),
+        ("gw", "mod", "/face-check (face) and /face-to-id-sync (face, ID), in parallel", "built"),
+        ("mod", "fus", "face_liveness, face_id_match", "built"),
+        ("fus", "fus", "required: face-to-ID;\nfloor; threat intel", "built"),
         ("fus", "gw", "verdict + action (e.g. keep visitor at desk)", "built"),
         ("fus", "dash", "verdict, evidence, audit entry", "built"),
         ("gw", "emp", "notification + vibration", "built"),
@@ -152,7 +152,7 @@ def sequence_in_person():
     ]
     y = 10.0
     for a, b, text, kind in steps:
-        color = "#2e7d32" if kind == "built" else "#e65100"
+        color = "#2e7d32" if kind == "built" else "#8a8a8a"
         ls = "-" if kind == "built" else "--"
         if a == b:
             x = X[a]
@@ -162,8 +162,8 @@ def sequence_in_person():
         else:
             arrow(ax, (X[a], y), (X[b], y), text, color=color, ls=ls, toff=(0, 0.2), fs=8)
         y -= 0.85
-    ax.text(10.0, 0.25, "Green solid: built & verified.  Orange dashed: built 4 Dec, not yet run on the glasses "
-            "(gateway and server path built and tested).", ha="center", fontsize=8.3,
+    ax.text(10.0, 0.25, "Green solid: built & verified.  Grey dashed: future work (capture code built, to be run on the glasses; "
+            "gateway and server path built and tested).", ha="center", fontsize=8.3,
             style="italic")
     save(fig, "fig_sequence_in_person.png")
 
@@ -180,9 +180,9 @@ def components():
         ("server_client: retries, budget", "built"), ("events: verdict events,\noffline verdict", "built"),
         ("Wearer app (PWA, served here)", "built")]),
         (18.3, "Analysis service (FastAPI)", 11.6, [
-        ("routes: voice, face, document,\nface-to-ID, risk, sessions", "built"),
+        ("routes: voice, face, face-to-ID,\nrisk, sessions", "built"),
         ("voice_model: learned weights", "built"), ("face_model: EfficientNet-B0", "built"),
-        ("document_model: ELA, learned", "built"), ("scoring: verdicts, floor", "built"),
+        ("scoring: verdicts, floor", "built"),
         ("threat_intel · session_log", "built"), ("API-key middleware", "built")])]
     for gx, title, top, items in groups:
         h = 0.95 * len(items) + 1.0
@@ -205,9 +205,9 @@ def fusion_activity():
     fig, ax = canvas(8.4, 8.0)
     cx = 6.4
     ax.add_patch(plt.Circle((cx, 15.3), 0.2, color="k"))
-    s1 = box(ax, cx, 14.4, 7.2, 0.9, "Receive evaluated module scores (0–1, each\naligned so its frozen threshold = 0.65) + scenario")
+    s1 = box(ax, cx, 14.4, 7.2, 0.9, "Receive evaluated module scores (0-1, each\naligned so its frozen threshold = 0.65) + scenario")
     s2 = box(ax, cx, 12.9, 7.2, 0.9, "Threat-intel check of caller number / link\n(if given): match + severity")
-    s3 = box(ax, cx, 11.4, 7.2, 0.9, "Weighted liveness over evaluated modules only\n(voice .35, face .35, ID-match .15, doc .15)")
+    s3 = box(ax, cx, 11.4, 7.2, 0.9, "Weighted liveness over evaluated modules only\n(voice .35, face .35, face-to-ID .15)")
     s4 = box(ax, cx, 9.9, 7.2, 0.9, "Risk band: <0.25 Safe · <0.65 Suspicious · else Fraud\nEscalation floor: any <0.65 → ≥ Suspicious")
     s5 = box(ax, cx, 8.6, 7.2, 0.7, "Any <0.35, or two <0.65 → Fraud;  take the worse")
     d1 = diamond(ax, cx, 7.0, 5.2, 1.5, "Required check missing,\nno failure, no threat match?")
@@ -225,37 +225,38 @@ def fusion_activity():
     arrow(ax, edge(d2, "r"), edge(sec, "l"), "yes", toff=(0, 0.25))
     ax.text(cx + 0.35, 3.0, "no", fontsize=7.5)
     arrow(ax, edge(sec, "b"), (cx + 3.6, 2.45), "", rad=-0.2)
-    ax.text(0.3, 0.2, "Implemented in backend/utils/scoring.py; module calibration on development data and learned "
-            "fusion weights are being added (P-07).", fontsize=7.8, style="italic")
+    ax.text(0.3, 0.2, "Implemented in backend/utils/scoring.py; learned calibration and learned fusion weights are "
+            "future work.", fontsize=7.8, style="italic")
     save(fig, "fig_fusion_activity.png")
 
 
-# ---- F-16 Gantt chart (actual timeline, status as of 4 Dec 2026) --------------------------
+# ---- F-16 Gantt chart (project schedule) --------------------------
 def gantt():
     months = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     # (activity, start week, end week inclusive, status); weeks numbered 1..24 (4 per month), w1 = days 1–7
     W = lambda m, w: months.index(m) * 4 + w  # noqa: E731
     rows = [
         ("Problem identification and planning", W("Jul", 1), W("Jul", 2), "done"),
-        ("Literature review and technology analysis", W("Jul", 3), W("Aug", 2), "done"),
-        ("Architecture and communication design", W("Aug", 1), W("Aug", 2), "done"),
-        ("Firmware: voice capture and upload (ESP32-S3)", W("Aug", 2), W("Aug", 3), "done"),
+        ("Literature review and technology analysis", W("Jul", 2), W("Aug", 2), "done"),
+        ("Architecture and communication design", W("Aug", 1), W("Aug", 3), "done"),
+        ("Firmware: voice capture and upload (ESP32-S3)", W("Aug", 2), W("Aug", 4), "done"),
         ("Mid-semester evaluation", W("Aug", 4), W("Aug", 4), "done"),
-        ("Evaluation protocol; voice benchmark baselines", W("Oct", 4), W("Nov", 1), "done"),
-        ("Voice: fine-tuning, training from scratch, ablations", W("Nov", 1), W("Nov", 3), "done"),
-        ("Problem statement revision; threat model", W("Nov", 3), W("Nov", 3), "done"),
-        ("Camera firmware; first own-device recordings", W("Nov", 3), W("Nov", 3), "done"),
-        ("Face-to-ID evaluation and detector fix", W("Nov", 3), W("Nov", 4), "done"),
-        ("Server: verdicts, threat intel, audit chain, API key", W("Nov", 4), W("Nov", 4), "done"),
-        ("Face and document modules (FF++, SIDTD)", W("Nov", 4), W("Nov", 4), "done"),
-        ("Edge TinyML firmware; phone gateway; wearer app", W("Nov", 4), W("Nov", 4), "done"),
-        ("Enclosure: 3D-printed glasses, pod, battery (outsourced)", W("Nov", 4), W("Nov", 4), "done"),
-        ("Own-device test sets (video call, media, mock IDs)", W("Nov", 4), W("Dec", 1), "done"),
-        ("Retraining on 2026 avatar and real videos", W("Dec", 1), W("Dec", 1), "done"),
-        ("Security dashboard", W("Dec", 1), W("Dec", 1), "done"),
-        ("Integration on hardware; scenario and latency tests", W("Dec", 1), W("Dec", 1), "done"),
-        ("Report, poster, presentation; patent disclosure", W("Nov", 4), W("Dec", 1), "wip"),
-        ("Demo video; final evaluation (5 Dec)", W("Dec", 1), W("Dec", 1), "todo"),
+        ("Datasets and evaluation protocol", W("Sep", 1), W("Sep", 3), "done"),
+        ("Voice benchmark baselines (heuristic, AASIST-L)", W("Sep", 2), W("Oct", 1), "done"),
+        ("Voice: fine-tuning, training from scratch, ablations", W("Sep", 4), W("Oct", 4), "done"),
+        ("Problem statement revision; threat model", W("Oct", 1), W("Oct", 2), "done"),
+        ("Face module (FaceForensics++)", W("Oct", 2), W("Nov", 1), "done"),
+        ("Enclosure: 3D design in Autodesk Fusion, printing", W("Oct", 2), W("Nov", 3), "done"),
+        ("Camera firmware; first own-device recordings", W("Oct", 3), W("Nov", 1), "done"),
+        ("Face-to-ID evaluation and detector fix", W("Oct", 4), W("Nov", 2), "done"),
+        ("Server: verdicts, threat intel, audit chain, API key", W("Nov", 1), W("Nov", 3), "done"),
+        ("Edge TinyML firmware; phone gateway; wearer app", W("Nov", 2), W("Nov", 4), "done"),
+        ("Security dashboard", W("Nov", 3), W("Nov", 4), "done"),
+        ("Own-device test sets (video call, media, mock IDs)", W("Nov", 3), W("Nov", 4), "done"),
+        ("Retraining on avatar and real videos", W("Nov", 4), W("Dec", 1), "done"),
+        ("Integration on hardware; scenario and latency tests", W("Nov", 4), W("Dec", 1), "done"),
+        ("Report, poster, presentation; patent disclosure", W("Nov", 2), W("Dec", 1), "wip"),
+        ("Final evaluation", W("Dec", 1), W("Dec", 1), "todo"),
     ]
     colors = {"done": "#43a047", "wip": "#fbc02d", "todo": "#cfcfcf"}
     fig, ax = plt.subplots(figsize=(10.5, 6.2))
@@ -269,8 +270,6 @@ def gantt():
     for m in range(6):
         ax.axvline(m * 4 + 0.5, color="#888888", lw=0.8)
         ax.text(m * 4 + 2.5, n + 0.55, months[m] + " 2026", ha="center", fontsize=9, fontweight="bold")
-    ax.axvline(W("Dec", 1) + 0.1, color="#c62828", lw=1.2, ls="--")
-    ax.text(W("Dec", 1) + 0.25, n + 0.15, "4 Dec", color="#c62828", fontsize=7.5, ha="left")
     ax.grid(axis="x", alpha=0.25)
     ax.set_xlabel("Week of month")
     for side in ("top", "right"):

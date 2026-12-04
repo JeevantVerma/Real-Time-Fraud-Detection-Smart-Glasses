@@ -41,7 +41,10 @@ _LEVEL_TO_VERDICT = {"SAFE": TRUSTED, "SUSPICIOUS": SECONDARY, "FRAUD": HIGH_RIS
 SCENARIO_REQUIREMENTS: Dict[str, Tuple[str, ...]] = {
     "video_call": ("voice_liveness", "face_liveness"),
     "voice_call": ("voice_liveness",),
-    "in_person": ("doc_authenticity", "face_id_match"),
+    # In person: the visitor is matched against the photo on the ID they present. Document tamper
+    # detection (doc_authenticity) is not required: the ELA model flags genuine printed cards, so it
+    # stays an experimental, optional input and is future work.
+    "in_person": ("face_id_match",),
 }
 _CHECK_NAMES = {
     "voice_liveness": "voice", "face_liveness": "face",

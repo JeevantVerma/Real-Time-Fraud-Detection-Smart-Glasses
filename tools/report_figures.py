@@ -143,14 +143,13 @@ def training_curves():
     ax.set_title("(a) Voice: AASIST-L, ASVspoof dev + channel", fontsize=10)
     ax.legend(fontsize=8)
     ax = axes[1]
-    for run, label, color in (("face_effb0", "Face: FF++ val (video level)", C["cnn"]),
-                              ("doc_effb0", "Document: SIDTD val", "#5d4037")):
+    for run, label, color in (("face_effb0", "Face: FF++ val (video level)", C["cnn"]),):
         log = [json.loads(l) for l in open(RUNS / run / "log.jsonl") if l.strip()]
         key = next(k for k in log[-1] if k.startswith("val") and "eer" in k)
         ax.plot([r["epoch"] for r in log], [100 * r[key] for r in log], color=color, lw=1.6, marker="o", ms=3,
                 label=label)
     ax.set_xlabel("Epoch"); ax.set_ylabel("Validation EER (%)")
-    ax.set_title("(b) EfficientNet-B0 fine-tuning", fontsize=10)
+    ax.set_title("(b) Face: EfficientNet-B0 fine-tuning", fontsize=10)
     ax.legend(fontsize=8)
     fig.tight_layout()
     save(fig, "fig_training_curves.png")
@@ -215,11 +214,9 @@ def ladder_summary():
                                           ("Best deep (scratch)", 40.13, "scratch")], "Learned"),
             ("Face\n(FF++ test)", [("Hand-set", 49.07, "heuristic"), ("Learned", 44.43, "learned"),
                                    ("CNN fine-tuned", 12.86, "cnn")], "CNN fine-tuned"),
-            ("Document\n(SIDTD unseen types)", [("Hand-set", 50.00, "heuristic"), ("Learned", 18.09, "learned"),
-                                                ("CNN fine-tuned", 47.72, "cnn")], "Learned"),
             ("Face-to-ID\n(LFW)", [("OpenCV detector", 16.00, "heuristic"), ("MTCNN detector", 8.20, "pretrained")],
              "MTCNN detector")]
-    fig, axes = plt.subplots(1, 4, figsize=(9.0, 3.2), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(7.4, 3.2), sharey=True)
     for ax, (title, bars_, winner) in zip(axes, rows):
         names = [n for n, _, _ in bars_]
         b = ax.bar(range(len(bars_)), [v for _, v, _ in bars_], color=[C[k] for _, _, k in bars_],
@@ -228,7 +225,7 @@ def ladder_summary():
         ax.set_xticks(range(len(bars_))); ax.set_xticklabels(names, fontsize=7.5, rotation=20, ha="right")
         ax.set_title(title, fontsize=9.5); ax.set_ylim(0, 58)
     axes[0].set_ylabel("EER (%)")
-    fig.suptitle("Approach ladder per module (deployed approach outlined; face and document provisional until own-device tests)",
+    fig.suptitle("Approach ladder per module (deployed approach outlined)",
                  fontsize=10, y=1.03)
     fig.tight_layout()
     save(fig, "fig_ladder_summary.png")
@@ -240,5 +237,4 @@ if __name__ == "__main__":
     face_id_curves()
     training_curves()
     face_results()
-    document_results()
     ladder_summary()

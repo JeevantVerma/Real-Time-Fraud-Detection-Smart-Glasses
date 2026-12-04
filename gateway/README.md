@@ -109,7 +109,7 @@ Every request needs the `X-Device-Token` header; otherwise the answer is `401`, 
 | `voice_features`: JSON `{high_frequency_ratio, spectral_centroid_std, energy_variance, rms, device_liveness_score}` | `POST /voice-features` |
 | `voice_audio`: WAV (raw test mode) | `POST /voice-check` (field `audio`) |
 | `image`: JPEG, with `kind` = `face` (default) or `document`, plus `sharpness`, `brightness` | `POST /face-check` (field `image`) or `POST /document-check` (field `document`) |
-| `id_document`: JPEG of the ID card, sent together with `image` | `POST /document-check` (field `document`) and `POST /face-to-id-sync` (fields `live_image`, `id_document`). In person needs both scores, or the verdict can't be Trusted. If `image` is also `kind=document`, the ID card is the one document-checked |
+| `id_document`: JPEG of the ID card, sent together with `image` | `POST /face-to-id-sync` (fields `live_image`, `id_document`) only. In person, face-to-ID is the required check. The ID is not document-checked: the ELA tamper model flags genuine printed cards, so document tamper detection is future work. When an `id_document` is sent, a `kind=document` image is not document-checked either |
 
 Then `POST /risk-score` with the scores that came back (missing or null ones left out) and the session's `scenario`, `caller_number` and `caller_link`.
 
@@ -164,4 +164,4 @@ gateway/
 
 - The `/app/*` interface has no authentication (as in the brief). With `HOST=0.0.0.0`, anyone on the phone's hotspot can see verdicts or start a session. Only the glasses should be on that hotspot.
 - History and the session are lost when the gateway restarts. That is intended (nothing is stored), but the app's history then starts empty.
-- Not yet tried in Termux on a real phone.
+- Tested in Termux on an Android phone (OnePlus Nord 3, 3 Dec 2026) and with the real glasses over the phone's hotspot (4 Dec 2026). The wearer app is a web page, so a verdict pushed while Chrome is in the background only shows when the app is brought back to the screen.
