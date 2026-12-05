@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { DEV_OVERRIDES } from "./dev/overrides.js";
 import Navbar from "./components/Navbar.jsx";
 import LiveFeedCard from "./components/LiveFeedCard.jsx";
 import FaceVerificationCard from "./components/FaceVerificationCard.jsx";
@@ -17,6 +18,9 @@ const dataUrlToFile = (dataUrl, filename) => {
   }
   return new File([array], filename, { type: mime });
 };
+
+// DEV ONLY: in a production build DEV_OVERRIDES is the constant false, so this import is dropped.
+const DevOverridePanel = DEV_OVERRIDES ? lazy(() => import("./dev/DevOverridePanel.jsx")) : null;
 
 const tabFromHash = () => (window.location.hash === "#security" ? "security" : "checks");
 
@@ -53,6 +57,11 @@ const App = () => {
 
   return (
     <div className="min-h-screen bg-page text-fg">
+      {DevOverridePanel && (
+        <Suspense fallback={null}>
+          <DevOverridePanel />
+        </Suspense>
+      )}
       <Navbar tab={tab} onTab={setTab} />
 
       <main className="mx-auto max-w-[1440px] px-6 pb-16 pt-8 md:px-8">

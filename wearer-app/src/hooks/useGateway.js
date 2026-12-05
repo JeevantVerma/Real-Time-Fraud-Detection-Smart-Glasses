@@ -56,6 +56,14 @@ export function useGateway(baseUrl, onVerdict) {
           setLatest(msg.data)
           setLiveEvents((prev) => [msg.data, ...prev].slice(0, 50))
           onVerdictRef.current?.(msg.data)
+        } else if (msg.type === 'dev_cleared') {
+          // DEV ONLY (gateway DEV_FEAT=1): the dev page removed the verdicts it made.
+          const gone = new Set(msg.data?.ids || [])
+          setLiveEvents((prev) => {
+            const kept = prev.filter((v) => !gone.has(v.id))
+            setLatest((cur) => (cur && gone.has(cur.id) ? kept[0] || null : cur))
+            return kept
+          })
         }
       }
       ws.onclose = () => {

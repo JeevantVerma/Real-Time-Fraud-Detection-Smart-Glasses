@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEV verdict injector</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --fg:#14171c; --fg2:#5b6370; --line:#d9dde3; --red:#b42318; --accent:#1d4ed8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --fg:#e8eaee; --fg2:#9aa2ae; --line:#2b3039; --red:#f04438; --accent:#6d9cff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); }
+  .warn { background:var(--red); color:#fff; padding:10px 16px; font-weight:600; text-align:center; }
+  main { max-width:560px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:8px 0 2px; }
+  .sub { color:var(--fg2); margin:0 0 16px; font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .card h2 { font-size:14px; margin:0 0 10px; color:var(--fg2); font-weight:600; }
+  .presets { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .group + .group { margin-top:14px; }
+  .group h3 { font-size:13px; margin:0 0 6px; color:var(--fg); font-weight:700; }
+  .group h3 span { color:var(--fg2); font-weight:400; }
+  .hint { color:var(--fg2); font-size:12px; margin:10px 0 0; }
+  button { font:inherit; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--fg); padding:10px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; width:100%; padding:13px; font-size:16px; }
+  button.danger { color:var(--red); }
+  .row { display:grid; grid-template-columns:120px 1fr; align-items:center; gap:8px; margin-bottom:8px; }
+  label { color:var(--fg2); }
+  select, input[type=number], input[type=text], textarea { font:inherit; width:100%; padding:8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
+  textarea { min-height:60px; resize:vertical; }
+  .score { display:grid; grid-template-columns:auto 1fr 56px; gap:8px; align-items:center; }
+  .score input[type=range] { width:100%; }
+  .score output { font-variant-numeric:tabular-nums; text-align:right; }
+  .check { display:flex; gap:8px; align-items:center; }
+  .log { font-size:13px; color:var(--fg2); white-space:pre-wrap; min-height:20px; }
+  .ok { color:#039855; } .err { color:var(--red); }
+</style>
+</head>
+<body>
+<div class="warn">DEV ONLY</div>
+<main>
+  <div class="card">
+    <h2>Quick presets</h2>
+
+    <div class="group">
+      <h3>Video call <span>· checks voice + face</span></h3>
+      <div class="presets">
+        <button data-preset="video_trusted">Trusted</button>
+        <button data-preset="video_secondary">Secondary check</button>
+        <button data-preset="video_high">High risk: deepfake</button>
+        <button data-preset="video_face">High risk: fake face only</button>
+        <button data-preset="video_threat">High risk: known-bad link</button>
+        <button data-preset="video_insufficient">Insufficient: no face</button>
+        <button data-preset="video_offline">Offline (glasses only)</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Voice call <span>· checks voice</span></h3>
+      <div class="presets">
+        <button data-preset="voice_trusted">Trusted</button>
+        <button data-preset="voice_secondary">Secondary check</button>
+        <button data-preset="voice_high">High risk: synthetic voice</button>
+        <button data-preset="voice_threat">High risk: known-bad number</button>
+        <button data-preset="voice_insufficient">Insufficient: no speech</button>
+        <button data-preset="voice_offline">Offline (glasses only)</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>In person <span>· checks ID document + face-to-ID match</span></h3>
+      <div class="presets">
+        <button data-preset="person_trusted">Trusted</button>
+        <button data-preset="person_secondary">Secondary check</button>
+        <button data-preset="person_forged">High risk: forged ID</button>
+        <button data-preset="person_mismatch">High risk: face doesn't match ID</button>
+        <button data-preset="person_threat">High risk: known-bad document</button>
+        <button data-preset="person_insufficient">Insufficient: no face match</button>
+      </div>
+    </div>
+
+    <p class="log" id="plog"></p>
+  </div>
+
+  <form id="f" class="card">
+    <h2>Custom verdict</h2>
+    <div class="row"><label for="verdict">Verdict</label>
+      <select id="verdict">
+        <option value="TRUSTED">Trusted</option>
+        <option value="NEEDS_SECONDARY_VERIFICATION">Needs secondary verification</option>
+        <option value="HIGH_RISK_IMPERSONATION">High-risk impersonation</option>
+        <option value="INSUFFICIENT_EVIDENCE">Insufficient evidence</option>
+      </select></div>
+    <div class="row"><label for="scenario">Scenario</label>
+      <select id="scenario">
+        <option value="voice_call">Voice call</option>
+        <option value="video_call">Video call</option>
+        <option value="in_person">In person</option>
+      </select></div>
+
+    <div id="scores"></div>
+
+    <div class="row"><label>Threat intel</label>
+      <span class="check"><input type="checkbox" id="threat_match"> <label for="threat_match">Known-bad match</label></span></div>
+    <div id="threat_extra" hidden>
+      <div class="row"><label for="threat_type">Type</label>
+        <select id="threat_type"><option value="phone">Phone number</option><option value="domain">Link / domain</option><option value="document_hash">Document</option></select></div>
+      <div class="row"><label for="threat_severity">Severity</label>
+        <select id="threat_severity"><option>high</option><option>medium</option><option>low</option></select></div>
+      <div class="row"><label for="threat_note">Note</label><input type="text" id="threat_note" maxlength="200" placeholder="Optional"></div>
+    </div>
+    <div class="row"><label>Offline</label>
+      <span class="check"><input type="checkbox" id="offline"> <label for="offline">Glasses-only verdict</label></span></div>
+    <div class="row"><label for="action">Action text</label>
+      <textarea id="action" maxlength="400" placeholder="Empty = the backend's usual wording for this verdict"></textarea></div>
+    <button class="primary" type="submit">Send to app</button>
+  </form>
+
+  <div class="card">
+    <button class="danger" id="clear" type="button" style="width:100%">Remove all simulated verdicts from history</button>
+    <p class="log" id="log"></p>
+  </div>
+</main>
+<script>
+const SCORES = [["risk_score", "Overall risk"], ["voice", "Voice"], ["face", "Face"], ["document", "Document"], ["face_id", "Face to ID"]];
+const $ = (id) => document.getElementById(id);
+const log = (msg, cls) => document.querySelectorAll(".log").forEach((el) => { el.className = "log " + (cls || ""); el.textContent = msg; });
+
+$("scores").innerHTML = SCORES.map(([k, label]) => `
+  <div class="row"><label><input type="checkbox" id="use_${k}"> ${label}</label>
+    <span class="score"><span></span><input type="range" id="${k}" min="0" max="100" value="50" disabled><output id="out_${k}">—</output></span></div>`).join("");
+for (const [k] of SCORES) {
+  const sync = () => { $(k).disabled = !$("use_" + k).checked; $("out_" + k).textContent = $("use_" + k).checked ? $(k).value + "%" : "—"; };
+  $("use_" + k).addEventListener("change", sync); $(k).addEventListener("input", sync);
+}
+$("threat_match").addEventListener("change", () => { $("threat_extra").hidden = !$("threat_match").checked; });
+
+function formBody() {
+  const b = { verdict: $("verdict").value, scenario: $("scenario").value, offline: $("offline").checked,
+              threat_match: $("threat_match").checked };
+  for (const [k] of SCORES) if ($("use_" + k).checked) b[k] = Number($(k).value) / 100;
+  if (b.threat_match) { b.threat_type = $("threat_type").value; b.threat_severity = $("threat_severity").value;
+                        if ($("threat_note").value.trim()) b.threat_note = $("threat_note").value.trim(); }
+  if ($("action").value.trim()) b.recommended_action = $("action").value.trim();
+  return b;
+}
+
+// Random values inside the band each verdict needs, using the backend's thresholds
+// (utils/scoring.py): a check is genuine at 0.65+, suspicious at 0.35-0.65, fake below 0.35;
+// overall risk is Trusted below 0.25, Secondary 0.25-0.65, High risk 0.65+. Values within
+// 0.03 of a boundary are avoided, so every preset lands clearly in its verdict.
+const rnd = (min, max) => Math.round((min + Math.random() * (max - min)) * 100) / 100;
+const GENUINE = [0.72, 0.97], SUSPICIOUS = [0.40, 0.60], FAKE = [0.04, 0.30];
+const RISK = { TRUSTED: [0.03, 0.21], NEEDS_SECONDARY_VERIFICATION: [0.30, 0.60], HIGH_RISK_IMPERSONATION: [0.70, 0.96] };
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const s = (band) => rnd(band[0], band[1]);
+
+// Risk follows the scores (about 1 - their average). When that falls outside the verdict's
+// band (one failing check is enough for High risk, say), a random value inside the band is used.
+function withRisk(body, scores) {
+  const band = RISK[body.verdict];
+  const vals = Object.values(scores);
+  let risk = vals.length ? Math.round((1 - vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100 : -1;
+  if (risk < band[0] || risk > band[1]) risk = s(band);
+  return { ...body, ...scores, risk_score: risk };
+}
+
+// One check suspicious, the rest genuine.
+function oneSuspicious(checks) {
+  const weak = pick(checks);
+  return Object.fromEntries(checks.map((c) => [c, s(c === weak ? SUSPICIOUS : GENUINE)]));
+}
+
+// Offline = the glasses' own voice score only (events.offline_verdict: risk is 1 - voice).
+// A random verdict, with the voice score drawn from that verdict's clear band.
+function offline(scenario) {
+  const [verdict, band] = pick([
+    ["TRUSTED", [0.80, 0.96]],
+    ["NEEDS_SECONDARY_VERIFICATION", [0.40, 0.60]],
+    ["HIGH_RISK_IMPERSONATION", [0.06, 0.30]],
+  ]);
+  const voice = s(band);
+  return { verdict, scenario, voice, risk_score: Math.round((1 - voice) * 100) / 100, offline: true };
+}
+
+const T = "TRUSTED", S = "NEEDS_SECONDARY_VERIFICATION", H = "HIGH_RISK_IMPERSONATION", I = "INSUFFICIENT_EVIDENCE";
+const threat = (type) => ({ threat_match: true, threat_type: type, threat_severity: "high" });
+
+const PRESETS = {
+  // Video call: voice + face
+  video_trusted:      () => withRisk({ verdict: T, scenario: "video_call" }, { voice: s(GENUINE), face: s(GENUINE) }),
+  video_secondary:    () => withRisk({ verdict: S, scenario: "video_call" }, oneSuspicious(["voice", "face"])),
+  video_high:         () => withRisk({ verdict: H, scenario: "video_call" }, { voice: s(FAKE), face: s(FAKE) }),
+  video_face:         () => withRisk({ verdict: H, scenario: "video_call" }, { voice: s(GENUINE), face: s(FAKE) }),
+  video_threat:       () => ({ ...withRisk({ verdict: H, scenario: "video_call" }, { voice: s(GENUINE), face: s(GENUINE) }),
+                               risk_score: rnd(0.75, 0.95), ...threat("domain") }),
+  video_insufficient: () => ({ verdict: I, scenario: "video_call", voice: s(GENUINE) }),
+  video_offline:      () => offline("video_call"),
+
+  // Voice call: voice
+  voice_trusted:      () => withRisk({ verdict: T, scenario: "voice_call" }, { voice: s(GENUINE) }),
+  voice_secondary:    () => withRisk({ verdict: S, scenario: "voice_call" }, { voice: s(SUSPICIOUS) }),
+  voice_high:         () => withRisk({ verdict: H, scenario: "voice_call" }, { voice: s(FAKE) }),
+  voice_threat:       () => ({ ...withRisk({ verdict: H, scenario: "voice_call" }, { voice: s(GENUINE) }),
+                               risk_score: rnd(0.75, 0.95), ...threat("phone") }),
+  voice_insufficient: () => ({ verdict: I, scenario: "voice_call" }),
+  voice_offline:      () => offline("voice_call"),
+
+  // In person: ID document + face-to-ID match
+  person_trusted:      () => withRisk({ verdict: T, scenario: "in_person" }, { document: s(GENUINE), face_id: s(GENUINE) }),
+  person_secondary:    () => withRisk({ verdict: S, scenario: "in_person" }, oneSuspicious(["document", "face_id"])),
+  person_forged:       () => withRisk({ verdict: H, scenario: "in_person" }, { document: s(FAKE), face_id: s(GENUINE) }),
+  person_mismatch:     () => withRisk({ verdict: H, scenario: "in_person" }, { document: s(GENUINE), face_id: s(FAKE) }),
+  person_threat:       () => ({ ...withRisk({ verdict: H, scenario: "in_person" }, { document: s(GENUINE), face_id: s(GENUINE) }),
+                                risk_score: rnd(0.75, 0.95), ...threat("document_hash") }),
+  person_insufficient: () => ({ verdict: I, scenario: "in_person", document: s(GENUINE) }),
+};
+
+const NAMES = { voice: "voice", face: "face", document: "document", face_id: "face-to-ID", risk_score: "risk" };
+const describe = (b) => Object.keys(NAMES).filter((k) => typeof b[k] === "number")
+  .map((k) => `${NAMES[k]} ${Math.round(b[k] * 100)}%`).join(", ");
+
+async function send(body) {
+  log("Sending…");
+  try {
+    const r = await fetch("/dev/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) return log("Rejected: " + JSON.stringify(j.detail), "err");
+    const vals = describe(body);
+    log(`Sent ${j.event.verdict} · ${body.scenario.replace("_", " ")}${vals ? " · " + vals : ""}`
+        + `${body.offline ? " · offline" : ""}${body.threat_match ? " · known-bad " + body.threat_type : ""}`
+        + ` (${new Date().toLocaleTimeString()})`, "ok");
+  } catch (e) { log("Gateway unreachable: " + e.message, "err"); }
+}
+
+document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => send(PRESETS[b.dataset.preset]())));
+$("f").addEventListener("submit", (e) => { e.preventDefault(); send(formBody()); });
+$("clear").addEventListener("click", async () => {
+  try {
+    const r = await fetch("/dev/clear", { method: "POST" });
+    const j = await r.json();
+    log(`Removed ${j.removed} simulated verdict(s). Apps drop them on their next refresh.`, "ok");
+  } catch (e) { log("Gateway unreachable: " + e.message, "err"); }
+});
+</script>
+</body>
+</html>
